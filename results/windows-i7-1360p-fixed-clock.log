@@ -1,0 +1,42 @@
+[22:52:55] calibration baseline 218.5 ms; 7 scenarios x 3 rounds
+[22:53:06] round 1 asyncio-single-loop               272 req/s  p50 241.06 ms  p99 250.75 ms  p99.9 251.55 ms  shed 0  err 0  (cpu x0.86)
+[22:53:32] round 1 asyncio+threads(4)-gil            273 req/s  p50 240.58 ms  p99 247.42 ms  p99.9 249.1 ms  shed 0  err 0  (cpu x0.80)
+[22:53:58] round 1 prefork-processes(4)              974 req/s  p50 64.84 ms  p99 139.05 ms  p99.9 151.29 ms  shed 0  err 0  (cpu x0.80)
+  spa-mc: 4 of 4 workers active at the end
+[22:54:25] round 1 spa-mc(4)                        1022 req/s  p50 59.56 ms  p99 131.35 ms  p99.9 160.67 ms  shed 0  err 0  (cpu x0.69)
+[22:54:51] round 1 asyncio+threads(4)-free-threaded      781 req/s  p50 82.3 ms  p99 91.74 ms  p99.9 105.46 ms  shed 0  err 0  (cpu x0.71)
+  spa-mc: 4 of 4 workers active at the end
+[22:55:18] round 1 noisy:spa-mc(4)-roundrobin-novalve      858 req/s  p50 20.54 ms  p99 347.01 ms  p99.9 552.94 ms  shed 0  err 0  (cpu x0.75)
+  spa-mc: 4 of 4 workers active at the end
+[22:55:44] round 1 noisy:spa-mc(4)-leastloaded-valve     1023 req/s  p50 64.54 ms  p99 117.19 ms  p99.9 133.6 ms  shed 0  err 0  (cpu x0.69)
+[22:56:10] round 2 asyncio-single-loop               285 req/s  p50 231.28 ms  p99 234.21 ms  p99.9 234.82 ms  shed 0  err 0  (cpu x0.70)
+[22:56:36] round 2 asyncio+threads(4)-gil            272 req/s  p50 242.33 ms  p99 247.32 ms  p99.9 249.08 ms  shed 0  err 0  (cpu x0.70)
+[22:57:02] round 2 prefork-processes(4)             1101 req/s  p50 54.33 ms  p99 144.92 ms  p99.9 158.25 ms  shed 0  err 0  (cpu x0.69)
+  spa-mc: 4 of 4 workers active at the end
+[22:57:28] round 2 spa-mc(4)                        1070 req/s  p50 58.91 ms  p99 99.4 ms  p99.9 115.82 ms  shed 0  err 0  (cpu x0.70)
+[22:57:54] round 2 asyncio+threads(4)-free-threaded      792 req/s  p50 80.85 ms  p99 96.43 ms  p99.9 106.29 ms  shed 0  err 0  (cpu x0.71)
+  spa-mc: 4 of 4 workers active at the end
+[22:58:21] round 2 noisy:spa-mc(4)-roundrobin-novalve      894 req/s  p50 18.03 ms  p99 303.27 ms  p99.9 345.78 ms  shed 0  err 0  (cpu x0.70)
+  spa-mc: 4 of 4 workers active at the end
+[22:58:47] round 2 noisy:spa-mc(4)-leastloaded-valve     1029 req/s  p50 62.91 ms  p99 122.18 ms  p99.9 137.07 ms  shed 0  err 0  (cpu x0.69)
+[22:59:13] round 3 asyncio-single-loop               283 req/s  p50 232.65 ms  p99 239.2 ms  p99.9 239.8 ms  shed 0  err 0  (cpu x0.69)
+[22:59:39] round 3 asyncio+threads(4)-gil            270 req/s  p50 241.95 ms  p99 257.26 ms  p99.9 258.26 ms  shed 0  err 0  (cpu x0.72)
+[23:00:05] round 3 prefork-processes(4)             1114 req/s  p50 54.52 ms  p99 131.97 ms  p99.9 156.09 ms  shed 0  err 0  (cpu x0.68)
+  spa-mc: 4 of 4 workers active at the end
+[23:00:31] round 3 spa-mc(4)                         884 req/s  p50 66.59 ms  p99 168.02 ms  p99.9 185.29 ms  shed 0  err 0  (cpu x0.69)
+[23:00:57] round 3 asyncio+threads(4)-free-threaded      701 req/s  p50 84.46 ms  p99 122.26 ms  p99.9 125.86 ms  shed 0  err 0  (cpu x0.79)
+  spa-mc: 4 of 4 workers active at the end
+[23:01:24] round 3 noisy:spa-mc(4)-roundrobin-novalve      834 req/s  p50 21.07 ms  p99 358.87 ms  p99.9 395.67 ms  shed 0  err 0  (cpu x0.74)
+  spa-mc: 4 of 4 workers active at the end
+[23:01:50] round 3 noisy:spa-mc(4)-leastloaded-valve     1030 req/s  p50 64.48 ms  p99 117.78 ms  p99.9 131.14 ms  shed 0  err 0  (cpu x0.69)
+[23:02:05] wrote results\windows-i7-1360p-fixed-clock.json
+
+| scenario | req/s | p50 ms | p99 ms | p99.9 ms | shed | errors | cpu factor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| asyncio-single-loop | 283 | 232.65 | 239.2 | 239.8 | 0 | 0 | 0.686 |
+| asyncio+threads(4)-gil | 272 | 242.33 | 247.32 | 249.08 | 0 | 0 | 0.697 |
+| prefork-processes(4) | 1101 | 54.33 | 144.92 | 158.25 | 0 | 0 | 0.688 |
+| spa-mc(4) | 1022 | 59.56 | 131.35 | 160.67 | 0 | 0 | 0.689 |
+| asyncio+threads(4)-free-threaded | 781 | 82.3 | 91.74 | 105.46 | 0 | 0 | 0.706 |
+| noisy:spa-mc(4)-roundrobin-novalve | 858 | 20.54 | 347.01 | 552.94 | 0 | 0 | 0.746 |
+| noisy:spa-mc(4)-leastloaded-valve | 1029 | 62.91 | 122.18 | 137.07 | 0 | 0 | 0.689 |

@@ -92,6 +92,38 @@ Logs: [hog-10.log](macos-preliminary/hog-10.log), [hog-4.log](macos-preliminary/
 Raw logs and JSON: [macos-preliminary/](macos-preliminary/) (`cooldown-attempt.log` shows the machine failing to
 return to its cold calibration within 10 minutes of rest).
 
+### Windows, fixed clock
+
+A second run on a Windows 11 laptop (Intel i7-1360P, 4 P-cores + 8 E-cores) with the clock held near 2.2 GHz: a
+dedicated power plan with turbo boost off and the maximum processor state lowered for both core classes, so every
+scenario ran at the same speed. Same harness, 4 workers, median of 3 interleaved rounds, 8 s per scenario; no
+errors and nothing shed.
+
+| scenario | req/s | vs single loop | p50 ms | p99 ms |
+|---|---:|---:|---:|---:|
+| asyncio, single loop | 283 | 1.0x | 233 | 239 |
+| asyncio + 4 threads (GIL build) | 272 | 0.96x | 242 | 247 |
+| **pre-fork, 4 processes** | **1101** | **3.89x** | **54** | 145 |
+| **spa-mc, 4 workers** | 1022 | 3.61x | 60 | **131** |
+| asyncio + 4 threads (free-threaded 3.14t) | 781 | 2.76x | 82 | **92** |
+| noisy: spa-mc round-robin, no valve | 858 | — | 21 | 347 |
+| **noisy: spa-mc least-loaded + valve** | **1029** | — | 63 | **122** |
+
+- spa-mc and pre-fork are close: pre-fork had 7% more throughput, spa-mc a 9% lower p99, and the two swapped places
+  between rounds.
+- spa-mc served 31% more requests than free-threaded threads with a lower median; free-threaded had the lowest p99.
+- Under the noisy neighbour, load-aware routing plus the valve cut p99 by 65% and served 20% more requests.
+- The calibration baseline came out slow (218.5 ms), so every per-scenario check reads 0.69–0.86 rather than ~1.0.
+  All scenarios share that reference, so the comparison holds.
+
+Pre-fork on Windows needs two workarounds in [server.py](../bench/server.py), without which only one child serves:
+children use the selector event loop (the proactor's I/O completion port can own a shared socket in only one
+process), and the parent waits for every child to report ready before blocking on stdin (a pending read on that pipe
+blocks child start-up).
+
+Log and JSON: [windows-i7-1360p-fixed-clock.log](windows-i7-1360p-fixed-clock.log),
+[windows-i7-1360p-fixed-clock.json](windows-i7-1360p-fixed-clock.json).
+
 ### Reproducing on a cooled machine
 
 ```bash

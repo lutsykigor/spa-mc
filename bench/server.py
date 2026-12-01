@@ -111,24 +111,36 @@ def _fork_children(listener: socket.socket, workers: int) -> list:
 
 def _spawn_windows_children(listener: socket.socket, workers: int) -> list:
     context = multiprocessing.get_context('spawn')
-    children = []
+    children, pipes = [], []
     for _ in range(workers):
         parent_end, child_end = context.Pipe()
         child = context.Process(target=windows_child, args=(child_end,))
         child.start()
         parent_end.send(listener.share(child.pid))
         children.append(child)
+        pipes.append(parent_end)
+    # Wait until every child serves before announcing READY. The caller then blocks reading stdin, and on Windows a
+    # pending read on a pipe also blocks any process that queries it, which Python does while starting up:
+    # children not yet started would hang until shutdown, leaving the first one to serve all the traffic.
+    for child, pipe in zip(children, pipes):
+        if not pipe.poll(60) or pipe.recv() != 'ready':
+            raise RuntimeError(f'pre-fork child {child.pid} did not start')
     return children
 
 
 def windows_child(pipe) -> None:
     listener = socket.fromshare(pipe.recv())
     listener.setblocking(False)
-    asyncio.run(child_loop(listener))
+    # Not the default proactor loop: it registers the listener with this process's I/O completion port, and a socket
+    # can belong to only one, so in every child but the first that fails (WinError 87) and its accept loop dies.
+    # A selector loop accepts on readiness, so every child takes connections.
+    asyncio.run(child_loop(listener, on_ready=lambda: pipe.send('ready')), loop_factory=asyncio.SelectorEventLoop)
 
 
-async def child_loop(listener: socket.socket) -> None:
+async def child_loop(listener: socket.socket, on_ready=None) -> None:
     server = await asyncio.start_server(bench_app.handle, sock=listener)
+    if on_ready:
+        on_ready()
     await server.serve_forever()
 
 
