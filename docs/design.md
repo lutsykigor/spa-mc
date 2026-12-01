@@ -28,7 +28,7 @@
 | `spa_mc.worker` | each subinterpreter | the per-core asyncio loop: fd handoff (or `SO_REUSEPORT` listener), concurrency limit and FIFO wait queue, handler tasks, lag watchdog, telemetry publishing |
 | `spa_mc.limiter` | anywhere | `VegasLimiter`, a pure (clock-free) adaptive concurrency limit |
 | `spa_mc.telemetry` | both | the shared per-worker record, CRC-checked against torn reads |
-| `spa_mc.topology` | both | CPU budget (affinity, SMT siblings collapsed on Linux, cgroup v1/v2 CPU limit) and per-thread pinning (Linux `sched_setaffinity`, Windows `SetThreadAffinityMask`) |
+| `spa_mc.topology` | both | CPU budget (affinity, SMT siblings collapsed on Linux, cgroup v1/v2 CPU limit) and per-thread pinning (Linux `sched_setaffinity`, Windows `SetThreadIdealProcessor`) |
 | `spa_mc.autoscale` | main interpreter | pure decision logic: which workers take traffic, when to start more |
 
 ## Decisions
@@ -97,6 +97,15 @@ every CPU the machine has, so the engine can grow. Every `adapt_interval` the ma
 workers beyond it are parked (the router stops sending them work; they stay alive and idle), parked workers come back
 when it has room again, and new workers are started, and pinned to a free CPU, when it grows past the current count.
 
+**On Windows, pinning is a preference, not a restriction.** Each worker sets its *ideal processor*; the scheduler runs
+it there when it can and elsewhere when it cannot. Restricting a worker to one CPU, by `SetThreadAffinityMask` or by a
+CPU Set, stalled it under load: on an i7-1360P (Balanced power plan, on AC), with the main interpreter accepting a
+burst of connections, restricted workers missed their 5 ms watchdog tick by 0.3–2.5 s, the router rightly saw them as
+frozen, and one worker received 1 of 3 000 connections. With the ideal processor set, loop lag stayed under 5 ms and
+connections spread evenly, the same as unpinned. A restricted thread cannot move when its CPU is taken, for example by
+the main thread after an I/O priority boost, and waits for Windows' starvation guard. Restricted single threads also woke
+late on efficiency cores (17–27 ms typical for a 5 ms sleep, against 5.8 ms when unrestricted).
+
 **Steal parking is measured and opt-in.** Each worker accumulates *steal*: off-CPU time per watchdog tick beyond 2 ms
 of timer slack (idle wake-ups run up to ~1 ms late on Linux and macOS, which first read as a false 18% steal).
 With `park_on_steal=True`, a worker whose steal ratio stays above 0.3 for two intervals is parked, one per interval,
@@ -111,6 +120,9 @@ it lowered throughput: −18% with a busy-loop process per CPU, −2% with four,
   skips that worker; a worker descheduled halfway through writing its record must not stall routing for everyone.
 - **Measure the measurement.** The first steal estimate read 18% on idle workers; only probing idle, busy and contended
   workers side by side ([probe](../bench/probes/steal_signal.py)) showed the timer-slack bias.
+- **Pinning can starve a thread.** On Windows a worker restricted to one CPU waited seconds behind other threads;
+  the router hid it, so the symptom was skewed routing and flaky tests, not errors. Measure loop lag per worker
+  before assuming pinning helps.
 - **Weak memory ordering is real.** Fence-free schemes that pass on x86 and Linux can still tear on Apple silicon;
   only a self-validating record (checksum) held up.
 

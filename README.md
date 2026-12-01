@@ -4,7 +4,7 @@
 plus per-core adaptive concurrency control and load-aware connection routing. Every request is served; none is
 rejected unless you ask for that.**
 
-> Status: **proof of concept.** Python **3.14+** only. 76 tests, passing on Linux and macOS; Windows runs in CI.
+> Status: **proof of concept.** Python **3.14+** only. 76 tests, passing on Linux, macOS and Windows.
 > Requires the standard Python (CPython). Alternative implementations such as PyPy and GraalPy don't have
 > per-interpreter GILs, so spa-mc can't run on them.
 > Benchmark numbers so far come from a throttling laptop and are preliminary; see [results](results/README.md).
@@ -84,7 +84,7 @@ For lower-level control, `spa_mc.Engine` is the class `start_server` is built on
 | setting | default | effect |
 |---|---|---|
 | `workers` | `'auto'` | `'auto'`: one worker per usable CPU, re-checked every `adapt_interval` (1 s) and followed live. An int fixes the count |
-| `pin` | `True` | pin each worker thread to its own CPU (Linux, Windows) |
+| `pin` | `True` | pin each worker thread to its own CPU (Linux affinity; on Windows a preferred CPU, see below) |
 | `park_on_steal` | `False` | opt-in: stop routing to a worker whose CPU is being taken by other processes, and bring it back when the CPU is free again |
 
 Why parking is off by default: when other processes compete for every core, the OS shares CPU time fairly among
@@ -110,7 +110,7 @@ no design can finish more work than the hardware does. Bursts and short stalls a
 ## Results
 
 **Tests** (full logs in [results/](results/README.md)): 75/75 on Linux plus the container-limit test in a `--cpus=2`
-container, 73/73 on macOS (3 platform-specific skips).
+container, 73/73 on macOS (3 platform-specific skips), 74/74 on Windows (2 skips).
 Among other things, they show 4 workers running CPU-bound requests **3.2x** faster than 1 in a single PID, 10 requests
 against a limit of 3 all completing without more than 3 ever running at once, a frozen worker receiving **no** new
 traffic, a busy-but-healthy loop **not** being throttled, and the worker count following a CPU budget that shrinks
@@ -151,7 +151,9 @@ Full table with evidence: [docs/research-verification.md](docs/research-verifica
 
 ## Limitations
 
-- Python 3.14+ (the standard CPython). Pinning on Linux and Windows (first 64 CPUs); macOS has no thread-affinity API, so workers run unpinned there.
+- Python 3.14+ (the standard CPython). Pinning is strict on Linux; on Windows (first 64 CPUs) it sets each worker's
+  preferred CPU (ideal processor), because a worker restricted to one CPU stalled for up to seconds there;
+  macOS has no thread-affinity API, so workers run unpinned there.
 - The acceptor is one asyncio loop on the main interpreter; it caps the *connection rate*. Use `reuseport` on Linux to remove it.
 - The limit counts connections; keep-alive protocols should limit per request via `spa_mc.current().limiter`.
 - Requests already on a worker when it stalls still wait out the stall; routing and the limit protect new work.

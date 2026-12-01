@@ -7,7 +7,7 @@
 | Linux (Docker `python:3.14-slim`, arm64, 10 vCPUs) | 3.14.8 | **75 passed, 1 skipped** (the container-limit test, run separately below) | [tests-linux-py3.14.txt](tests-linux-py3.14.txt) |
 | Linux, container started with `--cpus=2` | 3.14.8 | container-limit, budget and auto-sizing tests **pass**; spa-mc sizes to 2 workers while Python reports 10 CPUs | [tests-linux-cpus2-py3.14.txt](tests-linux-cpus2-py3.14.txt) |
 | macOS (Apple M5) | 3.14.8 | **73 passed, 3 skipped** (pinning, `reuseport` and cgroup limits need Linux/Windows) | [tests-macos-py3.14.txt](tests-macos-py3.14.txt) |
-| Windows | 3.14 | via GitHub Actions on every push ([workflow](../.github/workflows/tests.yml)); no local run yet | — |
+| Windows 11 (Intel i7-1360P, 12 cores / 16 threads) | 3.14 | **74 passed, 2 skipped** (`reuseport` and cgroup limits need Linux); 15 full runs in a row, plus CI on every push | [tests-windows-py3.14.txt](tests-windows-py3.14.txt) |
 
 The suite was run three to five times per platform at each stage. Repetition caught one intermittent failure: a torn
 telemetry read on Apple silicon, about once in twenty runs, which led to the checksummed records described below.
@@ -33,7 +33,7 @@ What the suite proves, in short:
   or interpreters behind; `stop()` releases threads, interpreters and descriptors;
 - a worker frozen in the middle of a telemetry write does not stop the acceptor;
 - checksummed telemetry reads under a truly parallel writer are never torn (plain reads tear 1–2% of the time; see `bench/probes/torn_reads.py`);
-- on Linux (and Windows), each worker thread's real OS affinity is exactly its assigned CPU;
+- on Linux each worker thread's real OS affinity is exactly its assigned CPU; on Windows its ideal processor is;
 - `workers='auto'` starts one worker per CPU in the budget, honours a container CPU limit, and follows a budget that
   shrinks (workers parked, traffic avoids them) and grows (workers unparked, new ones started) while running;
 - with `park_on_steal=True` a worker whose CPU is taken stops receiving traffic and returns once the CPU is free;
