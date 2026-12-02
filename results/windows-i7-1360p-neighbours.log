@@ -1,0 +1,75 @@
+﻿[08:25:40] calibration baseline 178.1 ms; 12 scenarios x 3 rounds
+[08:25:51] round 1 asyncio-single-loop                               214 req/s  p50 304.07 ms  p99 383.14 ms  p99.9 384.47 ms  shed 0  err 0  (cpu x1.08)
+[08:26:17] round 1 asyncio+threads(4)-gil                            226 req/s  p50 290.85 ms  p99 359.69 ms  p99.9 366.05 ms  shed 0  err 0  (cpu x1.00)
+[08:26:44] round 1 prefork-processes(4)                              822 req/s  p50 74.94 ms  p99 188.71 ms  p99.9 239.83 ms  shed 0  err 0  (cpu x1.01)
+uv :   spa-mc: 4 of 4 workers active at the end
+At line:1 char:330
++ ... find 3.14t; uv run python bench/run_bench.py --suite all --python-ft  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (  spa-mc: 4 of ...tive at the end:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[08:27:11] round 1 spa-mc(4)                                         780 req/s  p50 78.73 ms  p99 165.02 ms  p99.9 179.01 ms  shed 0  err 0  (cpu x1.04)
+[08:27:37] round 1 asyncio+threads(4)-free-threaded                  664 req/s  p50 96.64 ms  p99 115.27 ms  p99.9 124.84 ms  shed 0  err 0  (cpu x0.95)
+  spa-mc: 4 of 4 workers active at the end
+[08:28:04] round 1 noisy:spa-mc(4)-roundrobin-novalve                746 req/s  p50 25.35 ms  p99 384.28 ms  p99.9 417.89 ms  shed 0  err 0  (cpu x0.91)
+  spa-mc: 4 of 4 workers active at the end
+[08:28:31] round 1 noisy:spa-mc(4)-leastloaded-valve                 754 req/s  p50 86.0 ms  p99 164.29 ms  p99.9 202.98 ms  shed 0  err 0  (cpu x0.88)
+[08:28:57] round 1 noisy:prefork-processes(4)                        840 req/s  p50 71.48 ms  p99 180.11 ms  p99.9 206.11 ms  shed 0  err 0  (cpu x0.92)
+[08:29:26] round 1 neighbours:prefork-processes(4)                   703 req/s  p50 83.84 ms  p99 220.44 ms  p99.9 264.64 ms  shed 0  err 0  (cpu x0.95)
+  spa-mc: 4 of 4 workers active at the end
+[08:29:55] round 1 neighbours:spa-mc(4)-roundrobin-novalve           697 req/s  p50 82.05 ms  p99 190.43 ms  p99.9 200.3 ms  shed 0  err 0  (cpu x0.97)
+  spa-mc: 4 of 4 workers active at the end
+[08:30:24] round 1 neighbours:spa-mc(4)-leastloaded-valve            699 req/s  p50 90.08 ms  p99 177.44 ms  p99.9 190.86 ms  shed 0  err 0  (cpu x0.98)
+[08:30:53] round 1 neighbours:asyncio+threads(4)-free-threaded       530 req/s  p50 122.03 ms  p99 136.41 ms  p99.9 142.08 ms  shed 0  err 0  (cpu x0.88)
+[08:31:19] round 2 asyncio-single-loop                               223 req/s  p50 269.86 ms  p99 386.02 ms  p99.9 389.7 ms  shed 0  err 0  (cpu x0.90)
+[08:31:45] round 2 asyncio+threads(4)-gil                            249 req/s  p50 264.86 ms  p99 299.55 ms  p99.9 300.92 ms  shed 0  err 0  (cpu x1.02)
+[08:32:11] round 2 prefork-processes(4)                              905 req/s  p50 68.31 ms  p99 157.43 ms  p99.9 193.19 ms  shed 0  err 0  (cpu x0.88)
+  spa-mc: 4 of 4 workers active at the end
+[08:32:38] round 2 spa-mc(4)                                         824 req/s  p50 75.36 ms  p99 151.5 ms  p99.9 177.17 ms  shed 0  err 0  (cpu x0.90)
+[08:33:04] round 2 asyncio+threads(4)-free-threaded                  707 req/s  p50 89.96 ms  p99 110.24 ms  p99.9 113.88 ms  shed 0  err 0  (cpu x0.95)
+  spa-mc: 4 of 4 workers active at the end
+[08:33:30] round 2 noisy:spa-mc(4)-roundrobin-novalve                750 req/s  p50 24.49 ms  p99 386.65 ms  p99.9 437.56 ms  shed 0  err 0  (cpu x0.87)
+  spa-mc: 4 of 4 workers active at the end
+[08:33:57] round 2 noisy:spa-mc(4)-leastloaded-valve                 766 req/s  p50 82.91 ms  p99 182.09 ms  p99.9 231.14 ms  shed 0  err 0  (cpu x0.88)
+[08:34:24] round 2 noisy:prefork-processes(4)                        760 req/s  p50 80.62 ms  p99 208.83 ms  p99.9 232.34 ms  shed 0  err 0  (cpu x1.00)
+[08:34:53] round 2 neighbours:prefork-processes(4)                   714 req/s  p50 87.41 ms  p99 191.46 ms  p99.9 217.37 ms  shed 0  err 0  (cpu x0.89)
+  spa-mc: 4 of 4 workers active at the end
+[08:35:22] round 2 neighbours:spa-mc(4)-roundrobin-novalve           707 req/s  p50 89.09 ms  p99 147.98 ms  p99.9 163.8 ms  shed 0  err 0  (cpu x1.01)
+  spa-mc: 4 of 4 workers active at the end
+[08:35:51] round 2 neighbours:spa-mc(4)-leastloaded-valve            696 req/s  p50 90.65 ms  p99 172.21 ms  p99.9 199.25 ms  shed 0  err 0  (cpu x0.89)
+[08:36:19] round 2 neighbours:asyncio+threads(4)-free-threaded       536 req/s  p50 120.28 ms  p99 134.66 ms  p99.9 136.73 ms  shed 0  err 0  (cpu x0.85)
+[08:36:45] round 3 asyncio-single-loop                               260 req/s  p50 247.59 ms  p99 300.66 ms  p99.9 305.23 ms  shed 0  err 0  (cpu x0.88)
+[08:37:11] round 3 asyncio+threads(4)-gil                            242 req/s  p50 268.77 ms  p99 316.4 ms  p99.9 320.55 ms  shed 0  err 0  (cpu x0.89)
+[08:37:37] round 3 prefork-processes(4)                              881 req/s  p50 69.39 ms  p99 155.81 ms  p99.9 174.26 ms  shed 0  err 0  (cpu x0.89)
+  spa-mc: 4 of 4 workers active at the end
+[08:38:04] round 3 spa-mc(4)                                         829 req/s  p50 74.53 ms  p99 147.04 ms  p99.9 163.81 ms  shed 0  err 0  (cpu x0.88)
+[08:38:30] round 3 asyncio+threads(4)-free-threaded                  680 req/s  p50 95.44 ms  p99 115.91 ms  p99.9 123.45 ms  shed 0  err 0  (cpu x0.95)
+  spa-mc: 4 of 4 workers active at the end
+[08:38:57] round 3 noisy:spa-mc(4)-roundrobin-novalve                685 req/s  p50 27.1 ms  p99 422.11 ms  p99.9 485.29 ms  shed 0  err 0  (cpu x0.87)
+[08:39:13]   calibration x1.20 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[08:40:10] round 3 noisy:spa-mc(4)-leastloaded-valve                 803 req/s  p50 80.1 ms  p99 165.22 ms  p99.9 179.98 ms  shed 0  err 0  (cpu x0.93)
+[08:40:36] round 3 noisy:prefork-processes(4)                        859 req/s  p50 68.51 ms  p99 184.09 ms  p99.9 213.38 ms  shed 0  err 0  (cpu x0.90)
+[08:41:05] round 3 neighbours:prefork-processes(4)                   703 req/s  p50 87.3 ms  p99 211.08 ms  p99.9 240.97 ms  shed 0  err 0  (cpu x0.87)
+  spa-mc: 4 of 4 workers active at the end
+[08:41:34] round 3 neighbours:spa-mc(4)-roundrobin-novalve           706 req/s  p50 84.86 ms  p99 165.84 ms  p99.9 174.49 ms  shed 0  err 0  (cpu x0.93)
+  spa-mc: 4 of 4 workers active at the end
+[08:42:03] round 3 neighbours:spa-mc(4)-leastloaded-valve            706 req/s  p50 88.89 ms  p99 162.01 ms  p99.9 175.6 ms  shed 0  err 0  (cpu x0.85)
+[08:42:32] round 3 neighbours:asyncio+threads(4)-free-threaded       517 req/s  p50 123.97 ms  p99 143.78 ms  p99.9 148.75 ms  shed 0  err 0  (cpu x0.87)
+[08:42:47] wrote results\windows-i7-1360p-neighbours.json
+
+| scenario | req/s | p50 ms | p99 ms | p99.9 ms | shed | errors | cpu factor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| asyncio-single-loop | 223 | 269.86 | 386.02 | 389.7 | 0 | 0 | 0.899 |
+| asyncio+threads(4)-gil | 242 | 268.77 | 316.4 | 320.55 | 0 | 0 | 0.888 |
+| prefork-processes(4) | 881 | 69.39 | 155.81 | 174.26 | 0 | 0 | 0.889 |
+| spa-mc(4) | 824 | 75.36 | 151.5 | 177.17 | 0 | 0 | 0.896 |
+| asyncio+threads(4)-free-threaded | 680 | 95.44 | 115.91 | 123.45 | 0 | 0 | 0.952 |
+| noisy:spa-mc(4)-roundrobin-novalve | 746 | 25.35 | 384.28 | 417.89 | 0 | 0 | 0.913 |
+| noisy:spa-mc(4)-leastloaded-valve | 766 | 82.91 | 182.09 | 231.14 | 0 | 0 | 0.885 |
+| noisy:prefork-processes(4) | 840 | 71.48 | 180.11 | 206.11 | 0 | 0 | 0.921 |
+| neighbours:prefork-processes(4) | 703 | 83.84 | 220.44 | 264.64 | 0 | 0 | 0.948 |
+| neighbours:spa-mc(4)-roundrobin-novalve | 706 | 84.86 | 165.84 | 174.49 | 0 | 0 | 0.931 |
+| neighbours:spa-mc(4)-leastloaded-valve | 699 | 90.08 | 177.44 | 190.86 | 0 | 0 | 0.978 |
+| neighbours:asyncio+threads(4)-free-threaded | 530 | 122.03 | 136.41 | 142.08 | 0 | 0 | 0.88 |

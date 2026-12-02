@@ -1,0 +1,603 @@
+{
+  "machine": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.8",
+    "cpus": 16,
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+  },
+  "settings": {
+    "suite": "all",
+    "workers": 4,
+    "rounds": 3,
+    "duration": 8.0,
+    "work": 50000,
+    "clients": 2,
+    "concurrency": 32,
+    "cooldown": 15.0,
+    "throttle_tolerance": 0.1,
+    "baseline_ms": null,
+    "hogs": 16,
+    "burst_ms": 80.0,
+    "only": null,
+    "python_ft": "python.exe"
+  },
+  "calibration_baseline_ms": 178.15,
+  "scenarios": {
+    "asyncio-single-loop": {
+      "median": {
+        "ok": 1786,
+        "shed": 0,
+        "errors": 0,
+        "rps": 223.2,
+        "p50_ms": 269.86,
+        "p99_ms": 386.02,
+        "p999_ms": 389.7,
+        "max_ms": 389.84,
+        "calibration_factor": 0.899
+      },
+      "runs": [
+        {
+          "ok": 1715,
+          "shed": 0,
+          "errors": 0,
+          "rps": 214.4,
+          "p50_ms": 304.07,
+          "p99_ms": 383.14,
+          "p999_ms": 384.47,
+          "max_ms": 384.54,
+          "calibration_factor": 1.082
+        },
+        {
+          "ok": 1786,
+          "shed": 0,
+          "errors": 0,
+          "rps": 223.2,
+          "p50_ms": 269.86,
+          "p99_ms": 386.02,
+          "p999_ms": 389.7,
+          "max_ms": 389.84,
+          "calibration_factor": 0.899
+        },
+        {
+          "ok": 2077,
+          "shed": 0,
+          "errors": 0,
+          "rps": 259.6,
+          "p50_ms": 247.59,
+          "p99_ms": 300.66,
+          "p999_ms": 305.23,
+          "max_ms": 307.52,
+          "calibration_factor": 0.879
+        }
+      ]
+    },
+    "asyncio+threads(4)-gil": {
+      "median": {
+        "ok": 1938,
+        "shed": 0,
+        "errors": 0,
+        "rps": 242.2,
+        "p50_ms": 268.77,
+        "p99_ms": 316.4,
+        "p999_ms": 320.55,
+        "max_ms": 321.9,
+        "calibration_factor": 0.888
+      },
+      "runs": [
+        {
+          "ok": 1806,
+          "shed": 0,
+          "errors": 0,
+          "rps": 225.8,
+          "p50_ms": 290.85,
+          "p99_ms": 359.69,
+          "p999_ms": 366.05,
+          "max_ms": 370.5,
+          "calibration_factor": 0.998
+        },
+        {
+          "ok": 1991,
+          "shed": 0,
+          "errors": 0,
+          "rps": 248.9,
+          "p50_ms": 264.86,
+          "p99_ms": 299.55,
+          "p999_ms": 300.92,
+          "max_ms": 303.42,
+          "calibration_factor": 1.02
+        },
+        {
+          "ok": 1938,
+          "shed": 0,
+          "errors": 0,
+          "rps": 242.2,
+          "p50_ms": 268.77,
+          "p99_ms": 316.4,
+          "p999_ms": 320.55,
+          "max_ms": 321.9,
+          "calibration_factor": 0.888
+        }
+      ]
+    },
+    "prefork-processes(4)": {
+      "median": {
+        "ok": 7050,
+        "shed": 0,
+        "errors": 0,
+        "rps": 881.2,
+        "p50_ms": 69.39,
+        "p99_ms": 155.81,
+        "p999_ms": 174.26,
+        "max_ms": 195.15,
+        "calibration_factor": 0.889
+      },
+      "runs": [
+        {
+          "ok": 6573,
+          "shed": 0,
+          "errors": 0,
+          "rps": 821.6,
+          "p50_ms": 74.94,
+          "p99_ms": 188.71,
+          "p999_ms": 239.83,
+          "max_ms": 245.13,
+          "calibration_factor": 1.011
+        },
+        {
+          "ok": 7243,
+          "shed": 0,
+          "errors": 0,
+          "rps": 905.4,
+          "p50_ms": 68.31,
+          "p99_ms": 157.43,
+          "p999_ms": 193.19,
+          "max_ms": 196.39,
+          "calibration_factor": 0.88
+        },
+        {
+          "ok": 7050,
+          "shed": 0,
+          "errors": 0,
+          "rps": 881.2,
+          "p50_ms": 69.39,
+          "p99_ms": 155.81,
+          "p999_ms": 174.26,
+          "max_ms": 195.15,
+          "calibration_factor": 0.889
+        }
+      ]
+    },
+    "spa-mc(4)": {
+      "median": {
+        "ok": 6590,
+        "shed": 0,
+        "errors": 0,
+        "rps": 823.8,
+        "p50_ms": 75.36,
+        "p99_ms": 151.5,
+        "p999_ms": 177.17,
+        "max_ms": 184.99,
+        "calibration_factor": 0.896
+      },
+      "runs": [
+        {
+          "ok": 6238,
+          "shed": 0,
+          "errors": 0,
+          "rps": 779.8,
+          "p50_ms": 78.73,
+          "p99_ms": 165.02,
+          "p999_ms": 179.01,
+          "max_ms": 190.3,
+          "calibration_factor": 1.042
+        },
+        {
+          "ok": 6590,
+          "shed": 0,
+          "errors": 0,
+          "rps": 823.8,
+          "p50_ms": 75.36,
+          "p99_ms": 151.5,
+          "p999_ms": 177.17,
+          "max_ms": 184.99,
+          "calibration_factor": 0.896
+        },
+        {
+          "ok": 6631,
+          "shed": 0,
+          "errors": 0,
+          "rps": 828.9,
+          "p50_ms": 74.53,
+          "p99_ms": 147.04,
+          "p999_ms": 163.81,
+          "max_ms": 176.81,
+          "calibration_factor": 0.879
+        }
+      ]
+    },
+    "asyncio+threads(4)-free-threaded": {
+      "median": {
+        "ok": 5438,
+        "shed": 0,
+        "errors": 0,
+        "rps": 679.8,
+        "p50_ms": 95.44,
+        "p99_ms": 115.91,
+        "p999_ms": 123.45,
+        "max_ms": 124.5,
+        "calibration_factor": 0.952
+      },
+      "runs": [
+        {
+          "ok": 5312,
+          "shed": 0,
+          "errors": 0,
+          "rps": 664.0,
+          "p50_ms": 96.64,
+          "p99_ms": 115.27,
+          "p999_ms": 124.84,
+          "max_ms": 127.85,
+          "calibration_factor": 0.954
+        },
+        {
+          "ok": 5659,
+          "shed": 0,
+          "errors": 0,
+          "rps": 707.4,
+          "p50_ms": 89.96,
+          "p99_ms": 110.24,
+          "p999_ms": 113.88,
+          "max_ms": 115.39,
+          "calibration_factor": 0.947
+        },
+        {
+          "ok": 5438,
+          "shed": 0,
+          "errors": 0,
+          "rps": 679.8,
+          "p50_ms": 95.44,
+          "p99_ms": 115.91,
+          "p999_ms": 123.45,
+          "max_ms": 124.5,
+          "calibration_factor": 0.952
+        }
+      ]
+    },
+    "noisy:spa-mc(4)-roundrobin-novalve": {
+      "median": {
+        "ok": 5968,
+        "shed": 0,
+        "errors": 0,
+        "rps": 746.0,
+        "p50_ms": 25.35,
+        "p99_ms": 384.28,
+        "p999_ms": 417.89,
+        "max_ms": 428.98,
+        "calibration_factor": 0.913
+      },
+      "runs": [
+        {
+          "ok": 5968,
+          "shed": 0,
+          "errors": 0,
+          "rps": 746.0,
+          "p50_ms": 25.35,
+          "p99_ms": 384.28,
+          "p999_ms": 417.89,
+          "max_ms": 428.98,
+          "calibration_factor": 0.913
+        },
+        {
+          "ok": 5999,
+          "shed": 0,
+          "errors": 0,
+          "rps": 749.9,
+          "p50_ms": 24.49,
+          "p99_ms": 386.65,
+          "p999_ms": 437.56,
+          "max_ms": 445.85,
+          "calibration_factor": 0.866
+        },
+        {
+          "ok": 5479,
+          "shed": 0,
+          "errors": 0,
+          "rps": 684.9,
+          "p50_ms": 27.1,
+          "p99_ms": 422.11,
+          "p999_ms": 485.29,
+          "max_ms": 503.58,
+          "calibration_factor": 0.873
+        }
+      ]
+    },
+    "noisy:spa-mc(4)-leastloaded-valve": {
+      "median": {
+        "ok": 6128,
+        "shed": 0,
+        "errors": 0,
+        "rps": 766.0,
+        "p50_ms": 82.91,
+        "p99_ms": 182.09,
+        "p999_ms": 231.14,
+        "max_ms": 233.36,
+        "calibration_factor": 0.885
+      },
+      "runs": [
+        {
+          "ok": 6030,
+          "shed": 0,
+          "errors": 0,
+          "rps": 753.8,
+          "p50_ms": 86.0,
+          "p99_ms": 164.29,
+          "p999_ms": 202.98,
+          "max_ms": 203.83,
+          "calibration_factor": 0.881
+        },
+        {
+          "ok": 6128,
+          "shed": 0,
+          "errors": 0,
+          "rps": 766.0,
+          "p50_ms": 82.91,
+          "p99_ms": 182.09,
+          "p999_ms": 231.14,
+          "max_ms": 233.36,
+          "calibration_factor": 0.885
+        },
+        {
+          "ok": 6423,
+          "shed": 0,
+          "errors": 0,
+          "rps": 802.9,
+          "p50_ms": 80.1,
+          "p99_ms": 165.22,
+          "p999_ms": 179.98,
+          "max_ms": 195.62,
+          "calibration_factor": 0.93
+        }
+      ]
+    },
+    "noisy:prefork-processes(4)": {
+      "median": {
+        "ok": 6724,
+        "shed": 0,
+        "errors": 0,
+        "rps": 840.5,
+        "p50_ms": 71.48,
+        "p99_ms": 180.11,
+        "p999_ms": 206.11,
+        "max_ms": 225.19,
+        "calibration_factor": 0.921
+      },
+      "runs": [
+        {
+          "ok": 6724,
+          "shed": 0,
+          "errors": 0,
+          "rps": 840.5,
+          "p50_ms": 71.48,
+          "p99_ms": 180.11,
+          "p999_ms": 206.11,
+          "max_ms": 225.19,
+          "calibration_factor": 0.921
+        },
+        {
+          "ok": 6077,
+          "shed": 0,
+          "errors": 0,
+          "rps": 759.6,
+          "p50_ms": 80.62,
+          "p99_ms": 208.83,
+          "p999_ms": 232.34,
+          "max_ms": 235.22,
+          "calibration_factor": 1.002
+        },
+        {
+          "ok": 6875,
+          "shed": 0,
+          "errors": 0,
+          "rps": 859.4,
+          "p50_ms": 68.51,
+          "p99_ms": 184.09,
+          "p999_ms": 213.38,
+          "max_ms": 216.64,
+          "calibration_factor": 0.898
+        }
+      ]
+    },
+    "neighbours:prefork-processes(4)": {
+      "median": {
+        "ok": 5626,
+        "shed": 0,
+        "errors": 0,
+        "rps": 703.2,
+        "p50_ms": 83.84,
+        "p99_ms": 220.44,
+        "p999_ms": 264.64,
+        "max_ms": 265.12,
+        "calibration_factor": 0.948
+      },
+      "runs": [
+        {
+          "ok": 5626,
+          "shed": 0,
+          "errors": 0,
+          "rps": 703.2,
+          "p50_ms": 83.84,
+          "p99_ms": 220.44,
+          "p999_ms": 264.64,
+          "max_ms": 265.12,
+          "calibration_factor": 0.948
+        },
+        {
+          "ok": 5713,
+          "shed": 0,
+          "errors": 0,
+          "rps": 714.1,
+          "p50_ms": 87.41,
+          "p99_ms": 191.46,
+          "p999_ms": 217.37,
+          "max_ms": 220.51,
+          "calibration_factor": 0.894
+        },
+        {
+          "ok": 5623,
+          "shed": 0,
+          "errors": 0,
+          "rps": 702.9,
+          "p50_ms": 87.3,
+          "p99_ms": 211.08,
+          "p999_ms": 240.97,
+          "max_ms": 243.93,
+          "calibration_factor": 0.867
+        }
+      ]
+    },
+    "neighbours:spa-mc(4)-roundrobin-novalve": {
+      "median": {
+        "ok": 5646,
+        "shed": 0,
+        "errors": 0,
+        "rps": 705.8,
+        "p50_ms": 84.86,
+        "p99_ms": 165.84,
+        "p999_ms": 174.49,
+        "max_ms": 179.47,
+        "calibration_factor": 0.931
+      },
+      "runs": [
+        {
+          "ok": 5573,
+          "shed": 0,
+          "errors": 0,
+          "rps": 696.6,
+          "p50_ms": 82.05,
+          "p99_ms": 190.43,
+          "p999_ms": 200.3,
+          "max_ms": 223.37,
+          "calibration_factor": 0.966
+        },
+        {
+          "ok": 5653,
+          "shed": 0,
+          "errors": 0,
+          "rps": 706.6,
+          "p50_ms": 89.09,
+          "p99_ms": 147.98,
+          "p999_ms": 163.8,
+          "max_ms": 165.66,
+          "calibration_factor": 1.01
+        },
+        {
+          "ok": 5646,
+          "shed": 0,
+          "errors": 0,
+          "rps": 705.8,
+          "p50_ms": 84.86,
+          "p99_ms": 165.84,
+          "p999_ms": 174.49,
+          "max_ms": 179.47,
+          "calibration_factor": 0.931
+        }
+      ]
+    },
+    "neighbours:spa-mc(4)-leastloaded-valve": {
+      "median": {
+        "ok": 5592,
+        "shed": 0,
+        "errors": 0,
+        "rps": 699.0,
+        "p50_ms": 90.08,
+        "p99_ms": 177.44,
+        "p999_ms": 190.86,
+        "max_ms": 191.32,
+        "calibration_factor": 0.978
+      },
+      "runs": [
+        {
+          "ok": 5592,
+          "shed": 0,
+          "errors": 0,
+          "rps": 699.0,
+          "p50_ms": 90.08,
+          "p99_ms": 177.44,
+          "p999_ms": 190.86,
+          "max_ms": 191.32,
+          "calibration_factor": 0.978
+        },
+        {
+          "ok": 5569,
+          "shed": 0,
+          "errors": 0,
+          "rps": 696.1,
+          "p50_ms": 90.65,
+          "p99_ms": 172.21,
+          "p999_ms": 199.25,
+          "max_ms": 199.61,
+          "calibration_factor": 0.892
+        },
+        {
+          "ok": 5648,
+          "shed": 0,
+          "errors": 0,
+          "rps": 706.0,
+          "p50_ms": 88.89,
+          "p99_ms": 162.01,
+          "p999_ms": 175.6,
+          "max_ms": 178.83,
+          "calibration_factor": 0.851
+        }
+      ]
+    },
+    "neighbours:asyncio+threads(4)-free-threaded": {
+      "median": {
+        "ok": 4236,
+        "shed": 0,
+        "errors": 0,
+        "rps": 529.5,
+        "p50_ms": 122.03,
+        "p99_ms": 136.41,
+        "p999_ms": 142.08,
+        "max_ms": 145.41,
+        "calibration_factor": 0.88
+      },
+      "runs": [
+        {
+          "ok": 4236,
+          "shed": 0,
+          "errors": 0,
+          "rps": 529.5,
+          "p50_ms": 122.03,
+          "p99_ms": 136.41,
+          "p999_ms": 142.08,
+          "max_ms": 145.41,
+          "calibration_factor": 0.88
+        },
+        {
+          "ok": 4290,
+          "shed": 0,
+          "errors": 0,
+          "rps": 536.2,
+          "p50_ms": 120.28,
+          "p99_ms": 134.66,
+          "p999_ms": 136.73,
+          "max_ms": 137.75,
+          "calibration_factor": 0.851
+        },
+        {
+          "ok": 4136,
+          "shed": 0,
+          "errors": 0,
+          "rps": 517.0,
+          "p50_ms": 123.97,
+          "p99_ms": 143.78,
+          "p999_ms": 148.75,
+          "max_ms": 150.93,
+          "calibration_factor": 0.871
+        }
+      ]
+    }
+  }
+}

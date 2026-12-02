@@ -70,7 +70,8 @@ What both runs agree on, and no more:
 - spa-mc matches pre-fork processes on throughput (within 1–3%) with a lower p99, in one process.
 - The free-threaded build is within about 10% on throughput with a lower p99 in both runs, and has no subinterpreter
   restrictions at all. On this workload spa-mc has no clear advantage over it.
-- Under the simulated noisy neighbour, load-aware routing plus the valve cut p99 by 40–53% at equal throughput,
+- Under the simulated noisy neighbour, load-aware routing plus the valve cut p99 by 40–53% at equal throughput
+  (against spa-mc's own round-robin; pre-fork was not given the stall in these runs),
   trading a higher median (the stalled worker is avoided, so the others queue a little more).
 
 ### Does parking workers off a contended CPU pay off?
@@ -112,7 +113,8 @@ errors and nothing shed.
 - spa-mc and pre-fork are close: pre-fork had 7% more throughput, spa-mc a 9% lower p99, and the two swapped places
   between rounds.
 - spa-mc served 31% more requests than free-threaded threads with a lower median; free-threaded had the lowest p99.
-- Under the noisy neighbour, load-aware routing plus the valve cut p99 by 65% and served 20% more requests.
+- Under the noisy neighbour, load-aware routing plus the valve cut p99 by 65% and served 20% more requests, but that
+  is against spa-mc's own round-robin; pre-fork given the same stall does as well (see below).
 - The calibration baseline came out slow (218.5 ms), so every per-scenario check reads 0.69–0.86 rather than ~1.0.
   All scenarios share that reference, so the comparison holds.
 
@@ -123,6 +125,41 @@ blocks child start-up).
 
 Log and JSON: [windows-i7-1360p-fixed-clock.log](windows-i7-1360p-fixed-clock.log),
 [windows-i7-1360p-fixed-clock.json](windows-i7-1360p-fixed-clock.json).
+
+### Windows, noisy neighbours for every model
+
+Same laptop and fixed clock, 4 workers, median of 3 interleaved rounds, 8 s per scenario; no errors and nothing shed.
+Two kinds of interference, now applied to pre-fork as well as spa-mc:
+
+- **stall**: worker 0 (or pre-fork process 0) blocks its loop for 60 ms every 250 ms;
+- **neighbours**: 16 competing processes, each busy and idle in turn for random periods averaging 80 ms
+  (`--suite neighbours`, `--burst-ms`), like other tenants on a shared machine.
+
+| scenario | req/s | p50 ms | p99 ms |
+|---|---:|---:|---:|
+| pre-fork, no interference | **881** | 69 | 156 |
+| spa-mc, no interference | 824 | 75 | 152 |
+| free-threaded, no interference | 680 | 95 | **116** |
+| stall: pre-fork | **840** | 71 | **180** |
+| stall: spa-mc least-loaded + valve | 766 | 83 | 182 |
+| stall: spa-mc round-robin, no valve | 746 | 25 | 384 |
+| neighbours: pre-fork | 703 | 84 | 220 |
+| neighbours: spa-mc round-robin, no valve | 706 | 85 | **166** |
+| neighbours: spa-mc least-loaded + valve | 699 | 90 | 177 |
+| neighbours: free-threaded | 530 | 122 | 136 |
+
+- **Neighbours**: equal throughput, and spa-mc's p99 was lower than pre-fork's in all three rounds (148–190 ms against
+  191–220 ms), with either routing policy. The gain comes from the central acceptor handing each connection to a worker
+  as it arrives: a pre-fork process takes a batch of waiting connections per wake-up, and when the OS preempts it for a
+  neighbour the whole batch waits.
+- **Stall**: pre-fork needs no help, because a frozen process simply stops accepting. spa-mc's load-aware routing only
+  brings it level with pre-fork; the large p99 cut quoted above is against spa-mc's own round-robin.
+- **No interference**: pre-fork has 6–7% more throughput, the cost of spa-mc's acceptor-to-worker handoff.
+- Free-threaded threads have the lowest p99 throughout, at about 25% less throughput.
+
+This session ran slower overall than the previous one (other load on the machine), so compare rows within the table,
+not with the table above. Log and JSON: [windows-i7-1360p-neighbours.log](windows-i7-1360p-neighbours.log),
+[windows-i7-1360p-neighbours.json](windows-i7-1360p-neighbours.json).
 
 ### Reproducing on a cooled machine
 

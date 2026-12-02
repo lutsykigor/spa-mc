@@ -34,7 +34,7 @@ def main() -> None:
     if args.workers != 'auto' or args.mode != 'spa-mc':
         args.workers = int(args.workers)
     if args.mode == 'prefork':
-        prefork(args.workers)
+        prefork(args.workers, args.noisy)
     else:
         asyncio.run(serve(args))
 
@@ -82,14 +82,17 @@ async def wait_for_stdin_eof() -> None:
     await asyncio.to_thread(sys.stdin.buffer.read)
 
 
-def prefork(workers: int) -> None:
-    """N single-loop processes sharing one listening socket (the gunicorn-style baseline)."""
+def prefork(workers: int, noisy: bool = False) -> None:
+    """N single-loop processes sharing one listening socket (the gunicorn-style baseline).
+
+    With `noisy`, child 0 gets the same simulated noisy neighbour as spa-mc's worker 0.
+    """
     listener = socket.create_server(('127.0.0.1', 0), backlog=4096)
     listener.setblocking(False)
     if sys.platform == 'win32':
-        children = _spawn_windows_children(listener, workers)
+        children = _spawn_windows_children(listener, workers, noisy)
     else:
-        children = _fork_children(listener, workers)
+        children = _fork_children(listener, workers, noisy)
     announce(listener.getsockname()[1])
     sys.stdin.buffer.read()
     for child in children:
@@ -98,23 +101,23 @@ def prefork(workers: int) -> None:
         child.join()
 
 
-def _fork_children(listener: socket.socket, workers: int) -> list:
+def _fork_children(listener: socket.socket, workers: int, noisy: bool) -> list:
     children = []
-    for _ in range(workers):
+    for index in range(workers):
         pid = os.fork()
         if pid == 0:
-            asyncio.run(child_loop(listener))
+            asyncio.run(child_loop(listener, stall=noisy and index == 0))
             os._exit(0)
         children.append(_ForkedChild(pid))
     return children
 
 
-def _spawn_windows_children(listener: socket.socket, workers: int) -> list:
+def _spawn_windows_children(listener: socket.socket, workers: int, noisy: bool) -> list:
     context = multiprocessing.get_context('spawn')
     children, pipes = [], []
-    for _ in range(workers):
+    for index in range(workers):
         parent_end, child_end = context.Pipe()
-        child = context.Process(target=windows_child, args=(child_end,))
+        child = context.Process(target=windows_child, args=(child_end, noisy and index == 0))
         child.start()
         parent_end.send(listener.share(child.pid))
         children.append(child)
@@ -128,20 +131,28 @@ def _spawn_windows_children(listener: socket.socket, workers: int) -> list:
     return children
 
 
-def windows_child(pipe) -> None:
+def windows_child(pipe, stall: bool) -> None:
     listener = socket.fromshare(pipe.recv())
     listener.setblocking(False)
     # Not the default proactor loop: it registers the listener with this process's I/O completion port, and a socket
     # can belong to only one, so in every child but the first that fails (WinError 87) and its accept loop dies.
     # A selector loop accepts on readiness, so every child takes connections.
-    asyncio.run(child_loop(listener, on_ready=lambda: pipe.send('ready')), loop_factory=asyncio.SelectorEventLoop)
+    asyncio.run(
+        child_loop(listener, on_ready=lambda: pipe.send('ready'), stall=stall), loop_factory=asyncio.SelectorEventLoop
+    )
 
 
-async def child_loop(listener: socket.socket, on_ready=None) -> None:
+async def child_loop(listener: socket.socket, on_ready=None, stall: bool = False) -> None:
+    if stall:
+        bench_app.stall_worker_zero(_WorkerZero)
     server = await asyncio.start_server(bench_app.handle, sock=listener)
     if on_ready:
         on_ready()
     await server.serve_forever()
+
+
+class _WorkerZero:
+    worker_id = 0
 
 
 class _ForkedChild:
