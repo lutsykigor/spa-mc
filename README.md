@@ -62,8 +62,9 @@ For lower-level control, `spa_mc.Engine` is the class `start_server` is built on
   puts only the integer on the worker's cross-interpreter queue, rings a one-byte doorbell, and the worker adopts it with
   `loop.connect_accepted_socket`. Same path on Linux, macOS and Windows.
 - **Adaptive concurrency per core, no rejected work.** Each core runs only as many requests at once as gives it peak
-  throughput; a Netflix-style TCP-Vegas limit keeps finding that number. Requests beyond it wait in a FIFO queue on the
-  worker and start the moment a slot frees. When every worker's queue is full, the router stops accepting, so new
+  throughput; a Netflix-style TCP-Vegas limit keeps finding that number. Requests beyond it wait in one FIFO queue in
+  the router and go to whichever worker frees a slot first (a worker signals the router the moment it does), so no
+  request waits behind a core that has slowed down. If that queue grows very long, the router stops accepting and new
   clients wait in the kernel's accept queue: slower, never refused.
   The limit backs off on timeouts and on *real* stalls: lag spent **off the CPU** (`time.thread_time()` vs wall clock),
   so a worker that is merely busy is not mistaken for a preempted one.
@@ -99,13 +100,24 @@ reads about 0.5 ([probe](bench/probes/steal_signal.py)).
 
 | setting | default | effect |
 |---|---|---|
-| `overload` | `'queue'` | `'queue'`: excess requests wait (FIFO per worker, then in the kernel accept queue). `'shed'`: excess requests get `shed_response` and are closed at once |
-| `worker_queue` | `1024` | how many connections a worker may hold waiting beyond its concurrency limit before the router pauses accepting |
+| `overload` | `'queue'` | `'queue'`: excess requests wait (one FIFO in the router, then in the kernel accept queue). `'shed'`: excess requests get `shed_response` and are closed at once |
+| `worker_queue` | `0` | how many connections each worker may hold beyond its concurrency limit, ready for when a slot frees |
 | `max_queue_wait` | `None` | optional: a connection that has waited this long gets `shed_response` (for services where a fast "busy" beats a slow answer) |
 | `request_timeout` | `None` | optional: cancel a handler that runs this long; counted by the limiter as a drop |
 
 If requests arrive faster than all cores can finish them *for a sustained period*, waiting time grows without bound;
 no design can finish more work than the hardware does. Bursts and short stalls are absorbed with no errors.
+
+For CPU-bound handlers, a small fixed limit keeps requests in the shared queue rather than on a worker, which cuts tail
+latency when other processes compete for the CPU (on Windows: p99 106 ms against 165 ms with the default limit, at the
+same throughput; with no competition, p99 −20% at 3–4% less throughput):
+
+```python
+spa_mc.Engine(handler, limiter=spa_mc.LimiterConfig(initial_limit=4, max_limit=4), worker_queue=1)
+```
+
+Do not use a small limit for handlers that mostly wait on I/O; they need many requests in flight per worker.
+The adaptive limit does not yet settle this low on its own for CPU-bound work.
 
 ## Results
 

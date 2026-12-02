@@ -30,6 +30,9 @@ def main() -> None:
     parser.add_argument('--no-limiter', action='store_true')
     parser.add_argument('--park', action='store_true')
     parser.add_argument('--adapt-interval', type=float, default=1.0)
+    parser.add_argument('--worker-queue', type=int, default=1024)
+    parser.add_argument('--max-limit', type=int, help="fix each worker's concurrency limit at this value")
+    parser.add_argument('--initial-limit', type=int, help="starting value of each worker's adaptive limit")
     args = parser.parse_args()
     if args.workers != 'auto' or args.mode != 'spa-mc':
         args.workers = int(args.workers)
@@ -41,7 +44,13 @@ def main() -> None:
 
 async def serve(args: argparse.Namespace) -> None:
     if args.mode == 'spa-mc':
-        limiter = None if args.no_limiter else spa_mc.LimiterConfig()
+        limiter = None
+        if not args.no_limiter:
+            limiter = spa_mc.LimiterConfig()
+            if args.max_limit:
+                limiter = spa_mc.LimiterConfig(initial_limit=args.max_limit, max_limit=args.max_limit)
+            elif args.initial_limit:
+                limiter = spa_mc.LimiterConfig(initial_limit=args.initial_limit)
         on_start = 'bench_app:stall_worker_zero' if args.noisy else None
         engine = spa_mc.Engine(
             'bench_app:handle',

@@ -165,6 +165,40 @@ An earlier run of this suite, with a video playing in the background, gave noisi
 otherwise idle machine. Log and JSON: [windows-i7-1360p-neighbours.log](windows-i7-1360p-neighbours.log),
 [windows-i7-1360p-neighbours.json](windows-i7-1360p-neighbours.json).
 
+### Windows, one shared queue in the router
+
+Connections that find every worker full now wait in one FIFO in the router and go to whichever worker frees a slot
+first; a worker signals the router the moment it does. With the default limit of 100 per worker that queue rarely
+fills, so the effect shows with a small limit. `--suite dispatch`, same laptop and fixed clock, 4 workers, median of
+3 interleaved rounds; no errors and nothing shed. p99 is given per round.
+
+| scenario | req/s | p99 ms by round |
+|---|---:|---|
+| pre-fork | **1115** | 136 / 133 / 141 |
+| spa-mc, default limit | 1084 | 119 / 104 / 103 |
+| spa-mc, limit 4, 1 sent ahead | 1041 | **85 / 77 / 84** |
+| spa-mc, limit 4, 2 sent ahead | 1049 | 95 / 81 / 84 |
+| stall: pre-fork | **1074** | 175 / 161 / 138 |
+| stall: spa-mc, default limit | 1028 | **134 / 114 / 119** |
+| stall: spa-mc, limit 4, 1 sent ahead | 986 | 128 / 122 / 122 |
+| stall: spa-mc, limit 4, 2 sent ahead | 1006 | 130 / 121 / 122 |
+| neighbours: pre-fork | **770** | 196 / 183 / 168 |
+| neighbours: spa-mc, default limit | 738 | 172 / 169 / 165 |
+| neighbours: spa-mc, limit 4, 1 sent ahead | 728 | **105 / 106 / 107** |
+| neighbours: spa-mc, limit 4, 2 sent ahead | 730 | 106 / 107 / 107 |
+
+- Under competing processes a limit of 4 cuts p99 by about 36% against both the default and pre-fork, at the default's
+  throughput.
+- With no interference it cuts p99 by about 20%, at 3–4% less throughput. Without a connection sent ahead
+  (`worker_queue=0`) the loss was 7–8%: a worker with few slots idles while the next connection travels to it.
+- Under the stall every spa-mc setting is about the same, and all beat pre-fork.
+- An adaptive limit starting at 8 climbed back and behaved like the default; it does not find the small limit by itself.
+
+Log and JSON: [windows-i7-1360p-dispatch-ahead.log](windows-i7-1360p-dispatch-ahead.log),
+[windows-i7-1360p-dispatch-ahead.json](windows-i7-1360p-dispatch-ahead.json); the earlier run without sending ahead,
+including the adaptive limit: [windows-i7-1360p-dispatch.log](windows-i7-1360p-dispatch.log),
+[windows-i7-1360p-dispatch.json](windows-i7-1360p-dispatch.json).
+
 ### Reproducing on a cooled machine
 
 ```bash

@@ -60,7 +60,9 @@ the connection is shed as a last resort rather than blocking the acceptor.
 **Routing uses two health signals.** The *loop-lag* value reports past stalls; the *heartbeat age* reports a stall
 happening right now (a frozen loop cannot publish).
 `least_loaded` prefers workers with a fresh heartbeat, ranks them by
-`(outstanding + 1) / limit * (1 + lag / stall_threshold)`, and falls back to stale-but-not-full workers.
+`(outstanding + 1) / limit * (1 + lag / stall_threshold)`, and falls back to stale-but-not-full workers only when no
+worker has a fresh heartbeat: if responsive workers exist but are all full, waiting for one of them beats queueing on a
+frozen one.
 `outstanding` is counted by the router (dispatched minus completed and shed), so it includes connections still in the
 inbox and in the worker's wait queue. A worker is *full* at `limit + worker_queue` outstanding (`limit` in shed mode).
 
@@ -74,10 +76,16 @@ the multiplicative decrease. Without this distinction a merely busy worker looks
 concurrency only adds contention; it does not cap how many it accepts. The RTT sample is the handler's duration,
 excluding time spent waiting, so queueing does not distort it.
 
-**Overload queues by default.** A connection that arrives when its worker is at the limit waits in a FIFO on that
-worker and starts when a handler finishes. When every worker is full the acceptor stops calling `accept()`
-(it polls capacity every millisecond), so further clients wait in the kernel's accept queue and see latency, not an error;
-`router_stats().paused_ms` records how long that lasted. Rejection is opt-in: `overload='shed'` replies `shed_response`
+**Overload queues by default, in one queue.** A connection that arrives when every worker is full waits in a FIFO in
+the router and goes to whichever worker frees a slot first, so it never sits behind a worker that has slowed down
+(one shared queue rather than one per worker, the textbook reason a bank uses one line for all tellers).
+A worker that finishes a request while connections are waiting writes one byte to a shared wake socket, so the router
+hands out the next connection at once; it also re-checks every 5 ms, for capacity that changes without a request
+finishing (a frozen worker recovering, a parked one returning). Past 4096 waiting connections the router stops calling
+`accept()`, so further clients wait in the kernel's accept queue and see latency, not an error.
+`router_stats().queued` is the current queue length and `router_stats().paused_ms` how long connections have waited for
+a free worker in total. `worker_queue` (default 0) lets each worker also hold that many connections beyond its limit, so
+it has the next one ready while a slot is freeing; with a small limit that recovers throughput (see results). Rejection is opt-in: `overload='shed'` replies `shed_response`
 to anything over the limit, and `max_queue_wait` sheds only connections that have waited too long.
 On `stop()`, queued connections are still served within `shutdown_grace`.
 

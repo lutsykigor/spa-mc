@@ -195,13 +195,14 @@ def test_max_queue_wait_sheds_only_connections_that_waited_too_long():
             first = asyncio.create_task(request(address, b'x\n'))
             await asyncio.sleep(0.05)
             late = await asyncio.gather(*(request(address, b'x\n') for _ in range(2)))
-            return await first, late, engine.stats()[0]
+            return await first, late, engine.router_stats(), engine.stats()[0]
 
-    (first, _), late, stats = asyncio.run(scenario())
+    (first, _), late, router, stats = asyncio.run(scenario())
     assert first == b'done\n'
     assert [reply for reply, _ in late] == [b'BUSY\n', b'BUSY\n']
     assert all(0.09 <= latency < 0.19 for _, latency in late)
-    assert stats.shed == 2
+    # The wait is enforced wherever the connection waits: in the router's queue, or a worker's.
+    assert router.shed + stats.shed == 2
 
 
 def test_router_pauses_accepting_when_every_worker_is_full():
@@ -227,7 +228,7 @@ def test_stop_finishes_connections_that_are_still_queued():
         address = await engine.serve_tcp()
         clients = [asyncio.create_task(request(address, b'x\n')) for _ in range(3)]
         await asyncio.sleep(0.1)
-        assert engine.stats()[0].queued == 2
+        assert engine.stats()[0].queued + engine.router_stats().queued == 2
         await engine.stop()
         return [reply for reply, _ in await asyncio.gather(*clients)]
 

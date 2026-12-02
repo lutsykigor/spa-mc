@@ -7,7 +7,8 @@ throttled, so the harness rests and re-checks before measuring. Scenarios are in
 several rounds and the median round is reported, so slow drift cannot favour one model.
 Clients back off 5 ms after a shed (BUSY) reply, as a well-behaved client would.
 
-usage: run_bench.py [--suite throughput|noisy|neighbours|hog|all] [--rounds 3] [--duration 8] [--out results.json]
+usage: run_bench.py [--suite throughput|noisy|neighbours|dispatch|hog|all] [--rounds 3] [--duration 8]
+                    [--out results.json]
 """
 
 import argparse
@@ -28,7 +29,8 @@ HERE = Path(__file__).resolve().parent
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument('--suite', choices=['throughput', 'noisy', 'neighbours', 'hog', 'all'], default='all')
+    suites = ['throughput', 'noisy', 'neighbours', 'dispatch', 'hog', 'all']
+    parser.add_argument('--suite', choices=suites, default='all')
     parser.add_argument('--workers', type=int, default=4)
     parser.add_argument('--rounds', type=int, default=3)
     parser.add_argument('--duration', type=float, default=8.0)
@@ -112,6 +114,18 @@ def build_scenarios(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
         ]
         if args.python_ft:
             scenarios.append((f'neighbours:asyncio+threads({n})-free-threaded', [args.python_ft, server, 'threads', n]))
+    if args.suite == 'dispatch':
+        # Connections wait in the router until a worker has a free slot; what limit per worker works best?
+        # Each with no interference, the stall and competing processes.
+        variants = [
+            ('prefork-processes', [py, server, 'prefork', n]),
+            ('spa-mc-limit100', [py, server, 'spa-mc', n]),
+            ('spa-mc-fixed4', [py, server, 'spa-mc', n, '--max-limit', '4']),
+            ('spa-mc-fixed4-ahead1', [py, server, 'spa-mc', n, '--max-limit', '4', '--worker-queue', '1']),
+            ('spa-mc-fixed4-ahead2', [py, server, 'spa-mc', n, '--max-limit', '4', '--worker-queue', '2']),
+        ]
+        for prefix, extra in (('', []), ('noisy:', ['--noisy']), ('neighbours:', [])):
+            scenarios += [(f'{prefix}{name}({n})', [*cmd, *extra]) for name, cmd in variants]
     if args.suite == 'hog':
         # Competing processes on every core: does parking workers whose core is taken pay off?
         auto = [py, server, 'spa-mc', 'auto', '--adapt-interval', '0.5']

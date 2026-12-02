@@ -1,0 +1,108 @@
+﻿[11:13:58] calibration baseline 150.6 ms; 12 scenarios x 3 rounds
+[11:14:10] round 1 prefork-processes(4)                             1020 req/s  p50 58.41 ms  p99 170.43 ms  p99.9 202.35 ms  shed 0  err 0  (cpu x1.02)
+[11:14:26]   calibration x1.15 slower than baseline: CPU looks throttled, resting 45s
+uv :   spa-mc: 4 of 4 workers active at the end
+At line:1 char:302
++ ... tch {} } }; uv run python bench/run_bench.py --suite dispatch --out r ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (  spa-mc: 4 of ...tive at the end:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[11:15:23] round 1 spa-mc-limit100(4)                               1086 req/s  p50 56.86 ms  p99 104.75 ms  p99.9 120.25 ms  shed 0  err 0  (cpu x1.00)
+[11:15:39]   calibration x1.17 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:16:36] round 1 spa-mc-adaptive-from8(4)                         1090 req/s  p50 58.42 ms  p99 115.87 ms  p99.9 143.03 ms  shed 0  err 0  (cpu x1.00)
+[11:16:52]   calibration x1.16 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:17:48] round 1 spa-mc-fixed4(4)                                 1041 req/s  p50 60.45 ms  p99 83.39 ms  p99.9 93.65 ms  shed 0  err 0  (cpu x1.00)
+[11:18:15] round 1 noisy:prefork-processes(4)                        999 req/s  p50 58.22 ms  p99 156.77 ms  p99.9 199.92 ms  shed 0  err 0  (cpu x1.01)
+  spa-mc: 4 of 4 workers active at the end
+[11:18:41] round 1 noisy:spa-mc-limit100(4)                          976 req/s  p50 67.08 ms  p99 128.34 ms  p99.9 141.96 ms  shed 0  err 0  (cpu x1.00)
+[11:18:58]   calibration x1.13 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:19:54] round 1 noisy:spa-mc-adaptive-from8(4)                   1037 req/s  p50 59.55 ms  p99 141.71 ms  p99.9 159.31 ms  shed 0  err 0  (cpu x1.00)
+  spa-mc: 4 of 4 workers active at the end
+[11:20:21] round 1 noisy:spa-mc-fixed4(4)                            943 req/s  p50 66.34 ms  p99 129.29 ms  p99.9 139.84 ms  shed 0  err 0  (cpu x1.02)
+[11:20:37]   calibration x1.17 slower than baseline: CPU looks throttled, resting 45s
+[11:21:36] round 1 neighbours:prefork-processes(4)                   764 req/s  p50 79.01 ms  p99 215.83 ms  p99.9 271.75 ms  shed 0  err 0  (cpu x1.00)
+  spa-mc: 4 of 4 workers active at the end
+[11:22:05] round 1 neighbours:spa-mc-limit100(4)                     720 req/s  p50 86.57 ms  p99 175.61 ms  p99.9 192.24 ms  shed 0  err 0  (cpu x0.99)
+[11:22:21]   calibration x1.16 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:23:20] round 1 neighbours:spa-mc-adaptive-from8(4)               741 req/s  p50 85.7 ms  p99 162.56 ms  p99.9 178.4 ms  shed 0  err 0  (cpu x0.99)
+  spa-mc: 4 of 4 workers active at the end
+[11:23:49] round 1 neighbours:spa-mc-fixed4(4)                       708 req/s  p50 90.67 ms  p99 109.99 ms  p99.9 116.95 ms  shed 0  err 0  (cpu x1.00)
+[11:24:05]   calibration x1.25 slower than baseline: CPU looks throttled, resting 45s
+[11:25:01] round 2 prefork-processes(4)                             1097 req/s  p50 57.14 ms  p99 132.21 ms  p99.9 148.38 ms  shed 0  err 0  (cpu x1.00)
+[11:25:18]   calibration x1.28 slower than baseline: CPU looks throttled, resting 45s
+[11:26:04]   calibration x1.13 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:27:01] round 2 spa-mc-limit100(4)                               1077 req/s  p50 58.0 ms  p99 103.37 ms  p99.9 138.49 ms  shed 0  err 0  (cpu x1.01)
+[11:27:17]   calibration x1.27 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:28:14] round 2 spa-mc-adaptive-from8(4)                         1080 req/s  p50 58.83 ms  p99 103.37 ms  p99.9 124.34 ms  shed 0  err 0  (cpu x1.04)
+[11:28:30]   calibration x1.14 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:29:27] round 2 spa-mc-fixed4(4)                                  997 req/s  p50 63.03 ms  p99 87.85 ms  p99.9 98.06 ms  shed 0  err 0  (cpu x1.05)
+[11:29:53] round 2 noisy:prefork-processes(4)                        980 req/s  p50 59.89 ms  p99 164.54 ms  p99.9 196.99 ms  shed 0  err 0  (cpu x0.98)
+  spa-mc: 4 of 4 workers active at the end
+[11:30:19] round 2 noisy:spa-mc-limit100(4)                          972 req/s  p50 66.41 ms  p99 136.26 ms  p99.9 156.33 ms  shed 0  err 0  (cpu x1.08)
+[11:30:36]   calibration x1.18 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:31:32] round 2 noisy:spa-mc-adaptive-from8(4)                   1016 req/s  p50 60.68 ms  p99 143.79 ms  p99.9 163.39 ms  shed 0  err 0  (cpu x1.01)
+  spa-mc: 4 of 4 workers active at the end
+[11:31:59] round 2 noisy:spa-mc-fixed4(4)                            913 req/s  p50 67.56 ms  p99 129.61 ms  p99.9 140.37 ms  shed 0  err 0  (cpu x0.99)
+[11:32:15]   calibration x1.14 slower than baseline: CPU looks throttled, resting 45s
+[11:33:14] round 2 neighbours:prefork-processes(4)                   775 req/s  p50 77.0 ms  p99 210.48 ms  p99.9 237.87 ms  shed 0  err 0  (cpu x1.01)
+  spa-mc: 4 of 4 workers active at the end
+[11:33:43] round 2 neighbours:spa-mc-limit100(4)                     731 req/s  p50 84.81 ms  p99 162.5 ms  p99.9 178.95 ms  shed 0  err 0  (cpu x1.00)
+[11:33:59]   calibration x1.23 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:34:58] round 2 neighbours:spa-mc-adaptive-from8(4)               737 req/s  p50 85.01 ms  p99 162.37 ms  p99.9 176.57 ms  shed 0  err 0  (cpu x1.00)
+  spa-mc: 4 of 4 workers active at the end
+[11:35:27] round 2 neighbours:spa-mc-fixed4(4)                       686 req/s  p50 93.78 ms  p99 113.12 ms  p99.9 117.86 ms  shed 0  err 0  (cpu x1.00)
+[11:35:43]   calibration x1.10 slower than baseline: CPU looks throttled, resting 45s
+[11:36:39] round 3 prefork-processes(4)                             1089 req/s  p50 56.37 ms  p99 125.51 ms  p99.9 151.99 ms  shed 0  err 0  (cpu x0.97)
+[11:36:56]   calibration x1.14 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:37:52] round 3 spa-mc-limit100(4)                               1072 req/s  p50 58.16 ms  p99 106.86 ms  p99.9 119.56 ms  shed 0  err 0  (cpu x0.99)
+[11:38:09]   calibration x1.19 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:39:05] round 3 spa-mc-adaptive-from8(4)                         1041 req/s  p50 60.63 ms  p99 111.44 ms  p99.9 135.16 ms  shed 0  err 0  (cpu x1.07)
+  spa-mc: 4 of 4 workers active at the end
+[11:39:32] round 3 spa-mc-fixed4(4)                                  950 req/s  p50 66.51 ms  p99 91.6 ms  p99.9 100.23 ms  shed 0  err 0  (cpu x1.02)
+[11:39:48]   calibration x1.17 slower than baseline: CPU looks throttled, resting 45s
+[11:40:44] round 3 noisy:prefork-processes(4)                       1059 req/s  p50 56.65 ms  p99 141.28 ms  p99.9 159.59 ms  shed 0  err 0  (cpu x1.01)
+[11:41:01]   calibration x1.14 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:41:57] round 3 noisy:spa-mc-limit100(4)                         1032 req/s  p50 65.01 ms  p99 118.45 ms  p99.9 133.6 ms  shed 0  err 0  (cpu x1.01)
+[11:42:14]   calibration x1.20 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:43:10] round 3 noisy:spa-mc-adaptive-from8(4)                   1001 req/s  p50 61.63 ms  p99 136.53 ms  p99.9 157.99 ms  shed 0  err 0  (cpu x1.00)
+  spa-mc: 4 of 4 workers active at the end
+[11:43:37] round 3 noisy:spa-mc-fixed4(4)                            923 req/s  p50 67.51 ms  p99 131.13 ms  p99.9 142.59 ms  shed 0  err 0  (cpu x1.00)
+[11:44:05] round 3 neighbours:prefork-processes(4)                   726 req/s  p50 82.8 ms  p99 199.61 ms  p99.9 224.37 ms  shed 0  err 0  (cpu x1.07)
+[11:44:22]   calibration x1.15 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:45:21] round 3 neighbours:spa-mc-limit100(4)                     745 req/s  p50 84.05 ms  p99 158.1 ms  p99.9 168.36 ms  shed 0  err 0  (cpu x1.00)
+[11:45:37]   calibration x1.19 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[11:46:36] round 3 neighbours:spa-mc-adaptive-from8(4)               733 req/s  p50 85.81 ms  p99 155.57 ms  p99.9 194.86 ms  shed 0  err 0  (cpu x0.99)
+  spa-mc: 4 of 4 workers active at the end
+[11:47:05] round 3 neighbours:spa-mc-fixed4(4)                       703 req/s  p50 91.14 ms  p99 109.62 ms  p99.9 118.09 ms  shed 0  err 0  (cpu x1.01)
+[11:47:20] wrote results\windows-i7-1360p-dispatch.json
+
+| scenario | req/s | p50 ms | p99 ms | p99.9 ms | shed | errors | cpu factor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| prefork-processes(4) | 1089 | 56.37 | 125.51 | 151.99 | 0 | 0 | 0.967 |
+| spa-mc-limit100(4) | 1077 | 58.0 | 103.37 | 138.49 | 0 | 0 | 1.01 |
+| spa-mc-adaptive-from8(4) | 1080 | 58.83 | 103.37 | 124.34 | 0 | 0 | 1.036 |
+| spa-mc-fixed4(4) | 997 | 63.03 | 87.85 | 98.06 | 0 | 0 | 1.052 |
+| noisy:prefork-processes(4) | 999 | 58.22 | 156.77 | 199.92 | 0 | 0 | 1.009 |
+| noisy:spa-mc-limit100(4) | 976 | 67.08 | 128.34 | 141.96 | 0 | 0 | 1.005 |
+| noisy:spa-mc-adaptive-from8(4) | 1016 | 60.68 | 143.79 | 163.39 | 0 | 0 | 1.009 |
+| noisy:spa-mc-fixed4(4) | 923 | 67.51 | 131.13 | 142.59 | 0 | 0 | 1.001 |
+| neighbours:prefork-processes(4) | 764 | 79.01 | 215.83 | 271.75 | 0 | 0 | 1.002 |
+| neighbours:spa-mc-limit100(4) | 731 | 84.81 | 162.5 | 178.95 | 0 | 0 | 1.005 |
+| neighbours:spa-mc-adaptive-from8(4) | 737 | 85.01 | 162.37 | 176.57 | 0 | 0 | 0.997 |
+| neighbours:spa-mc-fixed4(4) | 703 | 91.14 | 109.62 | 118.09 | 0 | 0 | 1.009 |

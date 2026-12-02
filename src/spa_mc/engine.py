@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 import traceback
+from collections import deque
 from collections.abc import Callable
 from concurrent import interpreters
 from typing import Literal
@@ -27,12 +28,16 @@ _BOOTSTRAP = """
 import sys
 sys.path[:] = list(_spa_mc_path)
 from spa_mc.worker import worker_main
-worker_main(_spa_mc_config, _spa_mc_slab, _spa_mc_inbox, _spa_mc_doorbell)
+worker_main(_spa_mc_config, _spa_mc_slab, _spa_mc_inbox, _spa_mc_doorbell, _spa_mc_wake, _spa_mc_router_waiting)
 """
 
 UNLIMITED = 1 << 30
 INBOX_CAPACITY = 1 << 16
-CAPACITY_POLL = 0.001
+# The router re-checks for a free worker at least this often while connections wait, in case a worker's capacity
+# changed without a request finishing (a stalled worker recovered, a parked one returned) or a wake-up was missed.
+WAKE_FALLBACK = 0.005
+# Connections the router holds in its own queue before it stops accepting and lets the kernel's accept queue fill.
+ROUTER_QUEUE = 4096
 DOORBELL = b'\x01'
 
 
@@ -46,6 +51,7 @@ class RouterStats:
     shed: int
     paused_ms: float
     active: list[bool]
+    queued: int = 0
 
 
 class Engine:
@@ -58,7 +64,7 @@ class Engine:
         routing: Routing = 'least_loaded',
         limiter: LimiterConfig | None = LimiterConfig(),
         overload: Overload = 'queue',
-        worker_queue: int = 1024,
+        worker_queue: int = 0,
         max_queue_wait: float | None = None,
         shed_response: bytes = b'',
         on_start: str | Callable | None = None,
@@ -134,6 +140,15 @@ class Engine:
         self._stopped_acceptors: list[asyncio.Task] = []
         self._listener: socket.socket | None = None
         self._started = False
+        # Connections accepted while every worker is full wait here, so each goes to whichever worker frees up first.
+        self._queue: deque[tuple[socket.socket, float]] = deque()
+        self._queued = asyncio.Event()
+        self._waiting_since: float | None = None
+        self._pump: asyncio.Task | None = None
+        self._wake_r: socket.socket | None = None
+        self._wake_w: socket.socket | None = None
+        # Set while connections wait; a worker that finishes a request then rings the wake socket.
+        self._router_waiting = memoryview(bytearray(1))
 
     async def __aenter__(self) -> Engine:
         if self.routing != 'reuseport':
@@ -149,6 +164,11 @@ class Engine:
         if self.routing == 'reuseport' and self._base_config['port'] is None:
             raise RuntimeError('reuseport workers bind their own listeners: call serve_tcp() instead of start()')
         self._started = True
+        self._wake_r, self._wake_w = socket.socketpair()
+        self._wake_r.setblocking(False)
+        self._wake_w.setblocking(False)
+        if self.overload == 'queue' and self.routing != 'reuseport':
+            self._pump = asyncio.get_running_loop().create_task(self._pump_loop())
         for core in self._initial_cores:
             self._spawn(core)
         failure = await self._wait_ready(range(self.workers))
@@ -220,10 +240,11 @@ class Engine:
             self._listener = None
 
     def dispatch(self, sock: socket.socket) -> int | None:
-        """Hand an accepted socket to a worker; returns its id, or None when the connection was shed.
+        """Hand an accepted socket to a worker now; returns its id, or None when the connection was shed.
 
         With `overload='queue'` a connection is only shed if no worker is running at all; when every worker is
-        full it goes to the least loaded one and waits there.
+        full it goes to the least loaded one and waits there. The router's own accept loop instead holds such
+        connections in one central queue until a worker has a free slot.
         """
         worker_id = self._pick()
         if worker_id is None and self.overload == 'queue':
@@ -231,6 +252,9 @@ class Engine:
         if worker_id is None:
             self._shed(sock)
             return None
+        return self._hand_to(worker_id, sock)
+
+    def _hand_to(self, worker_id: int, sock: socket.socket) -> int | None:
         fd = sock.detach()
         try:
             self._inboxes[worker_id].put_nowait(fd)
@@ -250,6 +274,7 @@ class Engine:
             shed=self._router_shed,
             paused_ms=self._paused * 1000,
             active=list(self._active),
+            queued=len(self._queue),
         )
 
     async def stop(self) -> None:
@@ -260,6 +285,14 @@ class Engine:
         self.stop_serving()
         await asyncio.gather(*self._stopped_acceptors, return_exceptions=True)
         self._stopped_acceptors.clear()
+        if self._pump:
+            self._pump.cancel()
+            await asyncio.gather(self._pump, return_exceptions=True)
+            self._pump = None
+        # Connections still waiting in the router are served too: each goes to a worker's own queue.
+        while self._queue:
+            sock, _ = self._queue.popleft()
+            self.dispatch(sock)
         for worker_id, inbox in enumerate(self._inboxes):
             inbox.put(STOP)
             self._ring(worker_id)
@@ -269,6 +302,10 @@ class Engine:
             interp.close()
         for doorbell in self._doorbells:
             doorbell.close()
+        for wake in (self._wake_r, self._wake_w):
+            if wake:
+                wake.close()
+        self._wake_r = self._wake_w = None
         self._interps.clear()
         self._threads.clear()
         self._inboxes.clear()
@@ -287,6 +324,8 @@ class Engine:
             _spa_mc_slab=self.slab,
             _spa_mc_inbox=inbox,
             _spa_mc_doorbell=worker_end.detach(),
+            _spa_mc_wake=self._wake_w.dup().detach(),
+            _spa_mc_router_waiting=self._router_waiting,
         )
         thread = threading.Thread(target=self._run, args=(worker_id, interp), name=f'spa-mc-worker-{worker_id}')
         self._interps.append(interp)
@@ -368,8 +407,9 @@ class Engine:
     async def _accept_loop(self, listener: socket.socket) -> None:
         loop = asyncio.get_running_loop()
         while True:
-            if self.overload == 'queue':
-                await self._wait_for_capacity()
+            # Past this many waiting connections, stop accepting: further clients wait in the kernel's accept queue.
+            while len(self._queue) >= ROUTER_QUEUE:
+                await asyncio.sleep(WAKE_FALLBACK)
             try:
                 sock, _ = await loop.sock_accept(listener)
             except OSError:
@@ -377,20 +417,70 @@ class Engine:
                 await asyncio.sleep(0.01)
                 continue
             try:
-                self.dispatch(sock)
+                self._route(sock)
             except Exception:
                 # One bad connection must never stop the acceptor.
                 traceback.print_exc(file=sys.stderr)
                 sock.close()
 
-    async def _wait_for_capacity(self) -> None:
-        """Stop accepting while every worker is full, so new clients wait in the kernel's accept queue."""
-        if self._pick(peek=True) is not None:
+    def _route(self, sock: socket.socket) -> None:
+        if self._pump is None:
+            self.dispatch(sock)
             return
-        started = time.monotonic()
-        while self._pick(peek=True) is None:
-            await asyncio.sleep(CAPACITY_POLL)
-        self._paused += time.monotonic() - started
+        self._queue.append((sock, time.monotonic()))
+        self._drain()
+        if self._queue:
+            self._queued.set()
+
+    def _drain(self) -> None:
+        """Send waiting connections, oldest first, to workers with a free slot; shed those that waited too long."""
+        if not self._queue:
+            return
+        # Raised before looking for capacity, so a request finishing after the look still rings the wake socket.
+        self._router_waiting[0] = 1
+        max_wait = self._base_config['max_queue_wait']
+        now = time.monotonic()
+        while self._queue:
+            sock, arrived = self._queue[0]
+            if max_wait is not None and now - arrived >= max_wait:
+                self._queue.popleft()
+                self._shed(sock)
+                continue
+            worker_id = self._pick()
+            if worker_id is None:
+                if self._waiting_since is None:
+                    self._waiting_since = now
+                return
+            self._queue.popleft()
+            try:
+                self._hand_to(worker_id, sock)
+            except Exception:
+                traceback.print_exc(file=sys.stderr)
+                sock.close()
+        self._router_waiting[0] = 0
+        if self._waiting_since is not None:
+            self._paused += now - self._waiting_since
+            self._waiting_since = None
+
+    async def _pump_loop(self) -> None:
+        """Wake when a worker frees a slot (or the fallback interval passes) and hand out waiting connections."""
+        loop = asyncio.get_running_loop()
+        while True:
+            if not self._queue:
+                self._queued.clear()
+                await self._queued.wait()
+            timeout = WAKE_FALLBACK
+            max_wait = self._base_config['max_queue_wait']
+            if max_wait is not None and self._queue:
+                timeout = min(timeout, max(0.0, self._queue[0][1] + max_wait - time.monotonic()))
+            try:
+                await asyncio.wait_for(loop.sock_recv(self._wake_r, 4096), timeout)
+            except TimeoutError:
+                pass
+            try:
+                self._drain()
+            except Exception:
+                traceback.print_exc(file=sys.stderr)
 
     def _pick(self, *, ignore_capacity: bool = False, peek: bool = False) -> int | None:
         if self.routing == 'round_robin':
@@ -424,6 +514,7 @@ class Engine:
         now = time.monotonic()
         healthy: tuple[float, int] | None = None
         fallback: tuple[float, int] | None = None
+        any_fresh = False
         threshold_ms = self.stall_threshold * 1000.0
         for offset in range(self.workers):
             worker_id = (self._next + offset) % self.workers
@@ -432,6 +523,8 @@ class Engine:
             stats = telemetry.try_read(self.slab, worker_id)
             if stats is None or stats.state is not WorkerState.READY:
                 continue
+            fresh = now - stats.heartbeat <= self._stale_after
+            any_fresh = any_fresh or fresh
             limit = stats.limit or UNLIMITED
             outstanding = self._outstanding(stats)
             if outstanding >= self._capacity(stats, ignore_capacity):
@@ -439,13 +532,15 @@ class Engine:
             # Queue depth dominates; loop lag scales it so sub-threshold jitter cannot outweigh one request.
             score = (outstanding + 1) / limit * (1 + stats.loop_lag_ms / threshold_ms)
             candidate = (score, worker_id)
-            if now - stats.heartbeat <= self._stale_after:
+            if fresh:
                 healthy = min(healthy, candidate) if healthy else candidate
             else:
                 fallback = min(fallback, candidate) if fallback else candidate
         if not peek:
             self._next = (self._next + 1) % self.workers
-        chosen = healthy or fallback
+        # A worker that has not published lately is frozen right now; it gets traffic only when no worker is
+        # responsive. If responsive workers exist but are all full, waiting for one of them beats queueing on it.
+        chosen = healthy if any_fresh else fallback
         return chosen[1] if chosen else None
 
     def _shed(self, sock: socket.socket) -> None:

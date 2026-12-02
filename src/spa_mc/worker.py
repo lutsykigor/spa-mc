@@ -59,15 +59,26 @@ def current() -> WorkerContext:
     return _context
 
 
-def worker_main(config_json: str, slab: memoryview, inbox: interpreters.Queue, doorbell_fd: int) -> None:
+def worker_main(
+    config_json: str,
+    slab: memoryview,
+    inbox: interpreters.Queue,
+    doorbell_fd: int,
+    wake_fd: int,
+    router_waiting: memoryview,
+) -> None:
     config = json.loads(config_json)
     slot = telemetry.SlotWriter(slab, config['worker_id'])
+    wake = socket.socket(fileno=wake_fd)
+    wake.setblocking(False)
     try:
         with _fine_timers():
-            asyncio.run(_Worker(config, slot, inbox, doorbell_fd).run())
+            asyncio.run(_Worker(config, slot, inbox, doorbell_fd, wake, router_waiting).run())
     except BaseException:
         _publish_failed(slot)
         raise
+    finally:
+        wake.close()
 
 
 @contextlib.contextmanager
@@ -105,8 +116,18 @@ def _publish_failed(slot: telemetry.SlotWriter) -> None:
 
 
 class _Worker:
-    def __init__(self, config: dict, slot: telemetry.SlotWriter, inbox: interpreters.Queue, doorbell_fd: int) -> None:
+    def __init__(
+        self,
+        config: dict,
+        slot: telemetry.SlotWriter,
+        inbox: interpreters.Queue,
+        doorbell_fd: int,
+        wake: socket.socket,
+        router_waiting: memoryview,
+    ) -> None:
         self.config = config
+        self.wake = wake
+        self.router_waiting = router_waiting
         self.slot = slot
         self.inbox = inbox
         self.doorbell_fd = doorbell_fd
@@ -277,6 +298,17 @@ class _Worker:
     def _shed(self, sock: socket.socket) -> None:
         self.shed += 1
         shed(sock, self.shed_response, self.loop)
+        self._wake_router()
+
+    def _wake_router(self) -> None:
+        """Tell the router a slot is free, if it has connections waiting for one."""
+        if not self.router_waiting[0]:
+            return
+        try:
+            self.wake.send(b'\x01')
+        except OSError:
+            # A full buffer means a wake-up is already pending.
+            pass
 
     async def _serve(self, sock: socket.socket) -> None:
         started = self.loop.time()
@@ -300,6 +332,7 @@ class _Worker:
             if self.limiter:
                 self.limiter.release(self.loop.time() - started, dropped=dropped)
             self.publish()
+            self._wake_router()
 
     async def _watchdog(self) -> None:
         interval = self.config['watchdog_interval']

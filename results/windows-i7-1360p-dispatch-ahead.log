@@ -1,0 +1,86 @@
+﻿[12:19:38] calibration baseline 192.3 ms; 12 scenarios x 3 rounds
+[12:19:49] round 1 prefork-processes(4)                             1069 req/s  p50 56.94 ms  p99 136.26 ms  p99.9 149.4 ms  shed 0  err 0  (cpu x0.87)
+uv :   spa-mc: 4 of 4 workers active at the end
+At line:1 char:302
++ ... tch {} } }; uv run python bench/run_bench.py --suite dispatch --out r ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (  spa-mc: 4 of ...tive at the end:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[12:20:16] round 1 spa-mc-limit100(4)                                993 req/s  p50 62.39 ms  p99 119.11 ms  p99.9 130.62 ms  shed 0  err 0  (cpu x0.97)
+  spa-mc: 4 of 4 workers active at the end
+[12:20:43] round 1 spa-mc-fixed4-ahead1(4)                           978 req/s  p50 64.78 ms  p99 84.95 ms  p99.9 93.46 ms  shed 0  err 0  (cpu x1.00)
+  spa-mc: 4 of 4 workers active at the end
+[12:21:09] round 1 spa-mc-fixed4-ahead2(4)                           903 req/s  p50 69.74 ms  p99 95.35 ms  p99.9 100.54 ms  shed 0  err 0  (cpu x0.91)
+[12:21:35] round 1 noisy:prefork-processes(4)                        985 req/s  p50 61.03 ms  p99 175.21 ms  p99.9 192.49 ms  shed 0  err 0  (cpu x0.94)
+  spa-mc: 4 of 4 workers active at the end
+[12:22:02] round 1 noisy:spa-mc-limit100(4)                          961 req/s  p50 67.91 ms  p99 133.84 ms  p99.9 149.11 ms  shed 0  err 0  (cpu x0.82)
+  spa-mc: 4 of 4 workers active at the end
+[12:22:28] round 1 noisy:spa-mc-fixed4-ahead1(4)                     952 req/s  p50 65.52 ms  p99 127.61 ms  p99.9 138.7 ms  shed 0  err 0  (cpu x0.93)
+  spa-mc: 4 of 4 workers active at the end
+[12:22:55] round 1 noisy:spa-mc-fixed4-ahead2(4)                     936 req/s  p50 66.39 ms  p99 130.42 ms  p99.9 140.76 ms  shed 0  err 0  (cpu x0.92)
+[12:23:24] round 1 neighbours:prefork-processes(4)                   731 req/s  p50 80.85 ms  p99 196.43 ms  p99.9 269.82 ms  shed 0  err 0  (cpu x0.90)
+  spa-mc: 4 of 4 workers active at the end
+[12:23:53] round 1 neighbours:spa-mc-limit100(4)                     722 req/s  p50 86.46 ms  p99 172.04 ms  p99.9 189.64 ms  shed 0  err 0  (cpu x0.91)
+  spa-mc: 4 of 4 workers active at the end
+[12:24:22] round 1 neighbours:spa-mc-fixed4-ahead1(4)                728 req/s  p50 88.41 ms  p99 105.26 ms  p99.9 110.83 ms  shed 0  err 0  (cpu x1.09)
+  spa-mc: 4 of 4 workers active at the end
+[12:24:51] round 1 neighbours:spa-mc-fixed4-ahead2(4)                731 req/s  p50 88.4 ms  p99 105.85 ms  p99.9 110.97 ms  shed 0  err 0  (cpu x0.79)
+[12:25:17] round 2 prefork-processes(4)                             1116 req/s  p50 54.7 ms  p99 133.18 ms  p99.9 150.7 ms  shed 0  err 0  (cpu x0.79)
+  spa-mc: 4 of 4 workers active at the end
+[12:25:44] round 2 spa-mc-limit100(4)                               1084 req/s  p50 57.28 ms  p99 104.0 ms  p99.9 122.1 ms  shed 0  err 0  (cpu x0.79)
+  spa-mc: 4 of 4 workers active at the end
+[12:26:10] round 2 spa-mc-fixed4-ahead1(4)                          1053 req/s  p50 60.32 ms  p99 77.23 ms  p99.9 86.65 ms  shed 0  err 0  (cpu x0.79)
+  spa-mc: 4 of 4 workers active at the end
+[12:26:37] round 2 spa-mc-fixed4-ahead2(4)                          1051 req/s  p50 60.13 ms  p99 81.17 ms  p99.9 91.55 ms  shed 0  err 0  (cpu x0.78)
+[12:27:03] round 2 noisy:prefork-processes(4)                       1074 req/s  p50 55.56 ms  p99 160.79 ms  p99.9 183.09 ms  shed 0  err 0  (cpu x0.80)
+  spa-mc: 4 of 4 workers active at the end
+[12:27:29] round 2 noisy:spa-mc-limit100(4)                         1041 req/s  p50 63.23 ms  p99 114.23 ms  p99.9 127.33 ms  shed 0  err 0  (cpu x0.80)
+  spa-mc: 4 of 4 workers active at the end
+[12:27:56] round 2 noisy:spa-mc-fixed4-ahead1(4)                    1004 req/s  p50 61.88 ms  p99 122.23 ms  p99.9 134.85 ms  shed 0  err 0  (cpu x0.79)
+  spa-mc: 4 of 4 workers active at the end
+[12:28:22] round 2 noisy:spa-mc-fixed4-ahead2(4)                    1025 req/s  p50 60.76 ms  p99 121.21 ms  p99.9 127.92 ms  shed 0  err 0  (cpu x0.79)
+[12:28:51] round 2 neighbours:prefork-processes(4)                   775 req/s  p50 79.45 ms  p99 182.9 ms  p99.9 213.16 ms  shed 0  err 0  (cpu x0.79)
+  spa-mc: 4 of 4 workers active at the end
+[12:29:20] round 2 neighbours:spa-mc-limit100(4)                     753 req/s  p50 82.02 ms  p99 169.48 ms  p99.9 186.97 ms  shed 0  err 0  (cpu x0.78)
+  spa-mc: 4 of 4 workers active at the end
+[12:29:48] round 2 neighbours:spa-mc-fixed4-ahead1(4)                732 req/s  p50 88.02 ms  p99 106.35 ms  p99.9 111.56 ms  shed 0  err 0  (cpu x0.78)
+  spa-mc: 4 of 4 workers active at the end
+[12:30:17] round 2 neighbours:spa-mc-fixed4-ahead2(4)                730 req/s  p50 88.4 ms  p99 107.04 ms  p99.9 112.01 ms  shed 0  err 0  (cpu x0.79)
+[12:30:44] round 3 prefork-processes(4)                             1115 req/s  p50 55.19 ms  p99 140.55 ms  p99.9 154.43 ms  shed 0  err 0  (cpu x0.79)
+  spa-mc: 4 of 4 workers active at the end
+[12:31:10] round 3 spa-mc-limit100(4)                               1097 req/s  p50 56.93 ms  p99 102.65 ms  p99.9 130.46 ms  shed 0  err 0  (cpu x0.79)
+  spa-mc: 4 of 4 workers active at the end
+[12:31:36] round 3 spa-mc-fixed4-ahead1(4)                          1041 req/s  p50 60.39 ms  p99 84.02 ms  p99.9 93.73 ms  shed 0  err 0  (cpu x0.78)
+  spa-mc: 4 of 4 workers active at the end
+[12:32:03] round 3 spa-mc-fixed4-ahead2(4)                          1049 req/s  p50 59.88 ms  p99 83.95 ms  p99.9 94.02 ms  shed 0  err 0  (cpu x0.78)
+[12:32:29] round 3 noisy:prefork-processes(4)                       1077 req/s  p50 55.96 ms  p99 137.92 ms  p99.9 171.05 ms  shed 0  err 0  (cpu x0.78)
+  spa-mc: 4 of 4 workers active at the end
+[12:32:55] round 3 noisy:spa-mc-limit100(4)                         1028 req/s  p50 63.69 ms  p99 118.56 ms  p99.9 128.8 ms  shed 0  err 0  (cpu x0.78)
+  spa-mc: 4 of 4 workers active at the end
+[12:33:22] round 3 noisy:spa-mc-fixed4-ahead1(4)                     986 req/s  p50 62.92 ms  p99 122.0 ms  p99.9 132.16 ms  shed 0  err 0  (cpu x0.78)
+  spa-mc: 4 of 4 workers active at the end
+[12:33:48] round 3 noisy:spa-mc-fixed4-ahead2(4)                    1006 req/s  p50 61.8 ms  p99 122.2 ms  p99.9 135.91 ms  shed 0  err 0  (cpu x0.79)
+[12:34:17] round 3 neighbours:prefork-processes(4)                   770 req/s  p50 82.37 ms  p99 168.01 ms  p99.9 190.52 ms  shed 0  err 0  (cpu x0.78)
+  spa-mc: 4 of 4 workers active at the end
+[12:34:46] round 3 neighbours:spa-mc-limit100(4)                     738 req/s  p50 85.1 ms  p99 165.47 ms  p99.9 185.95 ms  shed 0  err 0  (cpu x0.81)
+  spa-mc: 4 of 4 workers active at the end
+[12:35:15] round 3 neighbours:spa-mc-fixed4-ahead1(4)                728 req/s  p50 88.63 ms  p99 106.92 ms  p99.9 111.23 ms  shed 0  err 0  (cpu x0.79)
+  spa-mc: 4 of 4 workers active at the end
+[12:35:43] round 3 neighbours:spa-mc-fixed4-ahead2(4)                725 req/s  p50 89.03 ms  p99 107.46 ms  p99.9 111.56 ms  shed 0  err 0  (cpu x0.79)
+[12:35:59] wrote results\windows-i7-1360p-dispatch-ahead.json
+
+| scenario | req/s | p50 ms | p99 ms | p99.9 ms | shed | errors | cpu factor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| prefork-processes(4) | 1115 | 55.19 | 140.55 | 154.43 | 0 | 0 | 0.788 |
+| spa-mc-limit100(4) | 1084 | 57.28 | 104.0 | 122.1 | 0 | 0 | 0.786 |
+| spa-mc-fixed4-ahead1(4) | 1041 | 60.39 | 84.02 | 93.73 | 0 | 0 | 0.779 |
+| spa-mc-fixed4-ahead2(4) | 1049 | 59.88 | 83.95 | 94.02 | 0 | 0 | 0.784 |
+| noisy:prefork-processes(4) | 1074 | 55.56 | 160.79 | 183.09 | 0 | 0 | 0.797 |
+| noisy:spa-mc-limit100(4) | 1028 | 63.69 | 118.56 | 128.8 | 0 | 0 | 0.782 |
+| noisy:spa-mc-fixed4-ahead1(4) | 986 | 62.92 | 122.0 | 132.16 | 0 | 0 | 0.784 |
+| noisy:spa-mc-fixed4-ahead2(4) | 1006 | 61.8 | 122.2 | 135.91 | 0 | 0 | 0.787 |
+| neighbours:prefork-processes(4) | 770 | 82.37 | 168.01 | 190.52 | 0 | 0 | 0.784 |
+| neighbours:spa-mc-limit100(4) | 738 | 85.1 | 165.47 | 185.95 | 0 | 0 | 0.812 |
+| neighbours:spa-mc-fixed4-ahead1(4) | 728 | 88.41 | 105.26 | 110.83 | 0 | 0 | 1.092 |
+| neighbours:spa-mc-fixed4-ahead2(4) | 730 | 88.4 | 107.04 | 112.01 | 0 | 0 | 0.789 |
