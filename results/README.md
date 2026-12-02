@@ -201,6 +201,9 @@ including the adaptive limit: [windows-i7-1360p-dispatch.log](windows-i7-1360p-d
 
 ### Windows, adaptive limit that settles low
 
+*Superseded: the default is now the loop limiter (see the next section). Vegas, described here, remains available as
+`LimiterConfig(algorithm='vegas')`.*
+
 The adaptive limit used to climb under CPU-bound load, for two reasons. Each request's RTT depends on where it landed
 in the loop's queue, and a few fast samples raised the limit by 6 while a slow one lowered it by 1, so it swung between
 5 and 34. And the periodic re-baseline took the next sample as the no-load RTT; under steady load that one is usually
@@ -267,6 +270,80 @@ interleaved rounds, 8 s each; no errors and nothing shed.
 Before this run spa-mc read only the *number* of allowed CPUs on Windows and assumed they were 0..n-1; it now reads
 the affinity mask. Log and JSON: [windows-i7-1360p-sized.log](windows-i7-1360p-sized.log),
 [windows-i7-1360p-sized.json](windows-i7-1360p-sized.json).
+
+### Windows and Linux, a realistic workload, and a limit read from the event loop
+
+Every run so far used one synthetic handler. `--app api` ([api_app.py](../bench/api_app.py)) serves an HTTP/1.1
+order-pricing endpoint instead: parse a JSON order of 12 items, look the products up in SQLite (20 000 rows), price
+the lines (tax, discount, shipping, a small risk score), await a simulated upstream service for 5 ms, reply with JSON
+and an ETag. About 1 ms of CPU per request at this clock. `--suite models`, 4 workers, clock capped at about 1.08 GHz
+with turbo off, median of 3 interleaved rounds, 8 s each; no errors and nothing shed. Linux runs in Docker on the same
+laptop (python:3.14-slim, kernel 6.18 under WSL2, 16 CPUs); free-threaded is CPython 3.14t with the GIL disabled.
+p99 is given per round.
+
+**What the realistic workload exposed.** On it, spa-mc first ran 22% behind pre-fork on Windows and 27% on Linux.
+Probing one cause at a time on Linux:
+
+| change | req/s | conclusion |
+|---|---:|---|
+| spa-mc as it was (Vegas limit) | 1937 | |
+| no router (`reuseport`) | 1809 | the router is not the bottleneck |
+| workers not pinned | 1897 | pinning is not it |
+| no concurrency limit | 2310 | the limit cost 13–16% |
+| the request's CPU work alone: 4 subinterpreters against 4 processes | 3% slower | the interpreters run the code at full speed; SQLite alone is 40% slower (process-wide locks), under 10% of a request |
+
+The Vegas limit read the jitter of the 5 ms upstream wait as queueing and held each worker at 8–9 requests while its
+core was 20% idle. The new default limit (`LoopLimiter`) reads load from the event loop instead: the core's busy share
+and how late its timers fire. It grows the limit until the core is busy and settles CPU-bound workers at 2–3 (checked
+on real load on both systems). The router also reads each worker's telemetry once per batch now, not once per
+candidate per connection (2.3 s to 0.9 s of its CPU over a 6 s run).
+
+**Realistic workload**
+
+| scenario | Windows req/s | Windows p99 ms | Linux req/s | Linux p99 ms |
+|---|---:|---|---:|---|
+| asyncio, single loop | 464 | 154 / 150 / 149 | 834 | 118 / 103 / 148 |
+| pre-fork, 4 processes | **1491** | 65 / 59 / 63 | 2612 | 48 / 44 / 36 |
+| **spa-mc, loop limit (default)** | 1367 | **64 / 61 / 59** | 2162 | 44 / 45 / 48 |
+| spa-mc, Vegas limit | 1365 | 72 / 64 / 69 | 1925 | 45 / 44 / 44 |
+| free-threaded, 4 threads | 907 | 106 / 75 / 78 | **2836** | **32 / 24 / 30** |
+| neighbours: pre-fork | **1179** | 82 / 80 / 81 | 1904 | 64 / 36 / 66 |
+| neighbours: spa-mc, loop limit | 1168 | **73 / 73 / 79** | 1603 | 66 / 48 / 70 |
+| neighbours: spa-mc, Vegas limit | 1154 | 75 / 84 / 75 | 1408 | 67 / 47 / 70 |
+| neighbours: free-threaded | 690 | 110 / 115 / 108 | **2051** | **48 / 78 / 53** |
+
+**CPU-only workload** (the earlier handler, at this clock)
+
+| scenario | Windows req/s | Windows p99 ms | Linux req/s | Linux p99 ms |
+|---|---:|---|---:|---|
+| asyncio, single loop | 146 | 488 / 474 / 476 | 133 | 528 / 693 / 607 |
+| pre-fork, 4 processes | **536** | 291 / 263 / 287 | 472 | 417 / 333 / 326 |
+| **spa-mc, loop limit (default)** | 524 | **162 / 186 / 175** | 428 | 184 / 196 / 190 |
+| spa-mc, Vegas limit | 535 | 174 / 168 / 169 | 438 | 225 / 226 / 214 |
+| free-threaded, 4 threads | 404 | 186 / 182 / 203 | **536** | **146 / 169 / 151** |
+| neighbours: pre-fork | **394** | 353 / 453 / 404 | 301 | 464 / 457 / 491 |
+| neighbours: spa-mc, loop limit | 368 | 236 / 228 / 246 | 284 | 277 / 280 / 303 |
+| neighbours: spa-mc, Vegas limit | 374 | **229 / 231 / 233** | 289 | 284 / 331 / 293 |
+| neighbours: free-threaded | 291 | 273 / 249 / 253 | **368** | **207 / 312 / 236** |
+
+- **Against pre-fork.** On Windows spa-mc is level: 2–9% less throughput, p99 equal on the realistic workload and
+  about 40% lower on the CPU-only one. On Linux it trails: 9% (CPU-only) to 17% (realistic) less throughput; its p99 is
+  about 45% lower on the CPU-only workload and equal on the realistic one. The rest of the gap is per-request cost
+  inside the workers (SQLite's process-wide locks, a few percent slower parallel execution, the handoff), not the
+  limit or the router.
+- **Against free-threaded Python.** On Windows spa-mc is far ahead (51–69% more throughput on the realistic workload,
+  30% on the CPU-only one). On Linux free-threaded is the fastest model on both workloads and has the lowest p99:
+  25–31% more throughput than spa-mc.
+- **Loop limit against Vegas.** On Linux's realistic workload the loop limit gives 12–14% more throughput at the same
+  p99; on the CPU-only workload it keeps a slightly lower p99 than Vegas on Linux (184–196 against 214–226 ms) at 2%
+  less throughput; on Windows the two are within a few percent.
+- Against a single asyncio loop, spa-mc gives 2.6–3.6x the throughput in one process.
+
+Logs and JSON: Windows [realistic](windows-i7-1360p-api.log) ([json](windows-i7-1360p-api.json)),
+[CPU-only](windows-i7-1360p-cpu-loop.log) ([json](windows-i7-1360p-cpu-loop.json)); Linux
+[realistic](linux-docker-i7-1360p-api.log) ([json](linux-docker-i7-1360p-api.json)),
+[CPU-only](linux-docker-i7-1360p-cpu.log) ([json](linux-docker-i7-1360p-cpu.json)). Diagnostic runs, before the loop
+limit: [no router](linux-docker-i7-1360p-api-reuseport.log), [unpinned](linux-docker-i7-1360p-api-pinning.log).
 
 ### Reproducing on a cooled machine
 

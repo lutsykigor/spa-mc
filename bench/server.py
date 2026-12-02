@@ -16,6 +16,7 @@ import socket
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
+import api_app
 import bench_app
 
 import spa_mc
@@ -33,9 +34,16 @@ def main() -> None:
     parser.add_argument('--worker-queue', type=int, default=1)
     parser.add_argument('--max-limit', type=int, help="fix each worker's concurrency limit at this value")
     parser.add_argument('--initial-limit', type=int, help="starting value of each worker's adaptive limit")
-    parser.add_argument('--vegas', help='alpha,beta queue targets of the adaptive limit, e.g. 1,2')
+    parser.add_argument('--limiter', choices=['loop', 'vegas'], help='adaptive limit algorithm (default: loop)')
+    parser.add_argument(
+        '--vegas', help='alpha,beta queue targets of the vegas limit, e.g. 1,2 (implies --limiter vegas)'
+    )
     parser.add_argument('--affinity', help='restrict the server to these CPUs, as a mask, e.g. 0xf00 (Windows, Linux)')
+    parser.add_argument('--no-pin', action='store_true', help='spa-mc: do not bind workers to CPUs')
+    parser.add_argument('--app', choices=['cpu', 'api'], default='cpu', help='cpu: burn n iterations; api: see api_app')
     args = parser.parse_args()
+    # An environment variable, so pre-fork children started with `spawn` (Windows) serve the same app.
+    os.environ['SPA_BENCH_APP'] = args.app
     if args.affinity:
         restrict_to_cpus(int(args.affinity, 0))
     if args.workers == 'cpu':
@@ -56,18 +64,22 @@ async def serve(args: argparse.Namespace) -> None:
             limiter = spa_mc.LimiterConfig()
             if args.max_limit:
                 limiter = spa_mc.LimiterConfig(initial_limit=args.max_limit, max_limit=args.max_limit)
-            elif args.initial_limit or args.vegas:
+            elif args.initial_limit or args.vegas or args.limiter:
                 overrides = {}
+                if args.limiter:
+                    overrides['algorithm'] = args.limiter
                 if args.initial_limit:
                     overrides['initial_limit'] = args.initial_limit
                 if args.vegas:
+                    overrides['algorithm'] = 'vegas'
                     overrides['alpha'], overrides['beta'] = map(float, args.vegas.split(','))
                 limiter = spa_mc.LimiterConfig(**overrides)
         on_start = 'bench_app:stall_worker_zero' if args.noisy else None
         engine = spa_mc.Engine(
-            'bench_app:handle',
+            'api_app:handle' if args.app == 'api' else 'bench_app:handle',
             workers=args.workers,
             park_on_steal=args.park,
+            pin=not args.no_pin,
             adapt_interval=args.adapt_interval,
             routing=args.routing,
             limiter=limiter,
@@ -81,14 +93,18 @@ async def serve(args: argparse.Namespace) -> None:
         print(f'  spa-mc: {active.count(True)} of {len(active)} workers active at the end', file=sys.stderr)
         await engine.stop()
         return
-    handler = bench_app.handle
+    handler = app_handler()
     if args.mode == 'threads':
         asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(max_workers=args.workers))
-        handler = threaded_handle
+        handler = api_app.handle_threaded if args.app == 'api' else threaded_handle
     server = await asyncio.start_server(handler, '127.0.0.1', 0, backlog=4096)
     announce(server.sockets[0].getsockname()[1])
     await wait_for_stdin_eof()
     server.close()
+
+
+def app_handler():
+    return api_app.handle if os.environ.get('SPA_BENCH_APP') == 'api' else bench_app.handle
 
 
 async def threaded_handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
@@ -166,7 +182,7 @@ def windows_child(pipe, stall: bool) -> None:
 async def child_loop(listener: socket.socket, on_ready=None, stall: bool = False) -> None:
     if stall:
         bench_app.stall_worker_zero(_WorkerZero)
-    server = await asyncio.start_server(bench_app.handle, sock=listener)
+    server = await asyncio.start_server(app_handler(), sock=listener)
     if on_ready:
         on_ready()
     await server.serve_forever()

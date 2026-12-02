@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from spa_mc.limiter import LimiterConfig, VegasLimiter
+from spa_mc.limiter import LimiterConfig, LoopLimiter, VegasLimiter, make_limiter
 
 NOLOAD = 0.001
 
@@ -104,13 +104,9 @@ def test_light_jittery_traffic_keeps_the_limit_stable():
     assert limiter.limit == 50
 
 
-def test_the_default_targets_settle_a_saturated_cpu_bound_worker_at_a_small_limit():
-    """CPU-bound requests on a full worker: each waits behind 0..limit-1 others, then runs for NOLOAD.
-
-    Queueing only adds latency there, so the limit should stay small, and periodic re-baselining must not mistake a
-    queued request for the no-load RTT.
-    """
-    limiter = VegasLimiter(LimiterConfig(initial_limit=100))
+def saturated_cpu_bound_limits(config: LimiterConfig) -> tuple[list[int], VegasLimiter]:
+    """CPU-bound requests on a full worker: each waits behind 0..limit-1 others, then runs for NOLOAD."""
+    limiter = VegasLimiter(config)
     limiter.rtt_noload = NOLOAD
     rng = random.Random(1)
     limits = []
@@ -118,10 +114,22 @@ def test_the_default_targets_settle_a_saturated_cpu_bound_worker_at_a_small_limi
         limit = limiter.effective_limit
         sample(limiter, NOLOAD * (1 + rng.randrange(limit)), in_flight=limit)
         limits.append(limiter.effective_limit)
-    recent = limits[-1000:]
+    return limits[-1000:], limiter
+
+
+def test_a_saturated_cpu_bound_worker_settles_at_a_small_steady_limit():
+    """Queueing only adds latency there, so the limit must come down from 100 and stay put; re-baselining must not
+    mistake a queued request for the no-load RTT (that used to let the limit climb)."""
+    recent, limiter = saturated_cpu_bound_limits(LimiterConfig(initial_limit=100))
+    assert max(recent) <= 8
+    assert min(recent) >= 4
+    assert limiter.rtt_noload == pytest.approx(NOLOAD)
+
+
+def test_lower_queue_targets_settle_lower_for_cpu_only_services():
+    recent, _ = saturated_cpu_bound_limits(LimiterConfig(initial_limit=100, alpha=1, beta=2))
     assert sum(2 <= limit <= 4 for limit in recent) >= 0.9 * len(recent)
     assert max(recent) <= 10
-    assert limiter.rtt_noload == pytest.approx(NOLOAD)
 
 
 def test_the_default_targets_still_grow_the_limit_when_requests_do_not_queue():
@@ -141,3 +149,73 @@ def test_probe_rebaselines_after_a_permanent_workload_shift():
         sample(limiter, shifted, in_flight=int(limiter.limit))
     assert limiter.rtt_noload == pytest.approx(shifted)
     assert limiter.effective_limit > 10
+
+
+def settle_loop_limiter(limiter, cpu: float, wait: float, windows: int = 400) -> list[int]:
+    """Saturating traffic on one loop: each request needs `cpu` of the loop and then awaits I/O for `wait`.
+
+    The core is busy once limit * cpu >= cpu + wait; each request beyond that waits for the loop.
+    """
+    saturate_at = (cpu + wait) / cpu
+    limits = []
+    for _ in range(windows):
+        limit = limiter.effective_limit
+        limiter.in_flight = 0
+        for _ in range(limit):
+            limiter.try_acquire()
+        busy = min(1.0, limit / saturate_at)
+        # A loop running request-sized slices reads about half a request of lag even with nothing queued.
+        limiter.on_window(queued=0.5 * busy + max(0.0, limit - saturate_at), demand=True, busy=busy)
+        limits.append(limiter.effective_limit)
+    return limits[-100:]
+
+
+def test_loop_limiter_settles_cpu_bound_work_with_a_request_or_two_waiting():
+    recent = settle_loop_limiter(LoopLimiter(LimiterConfig(initial_limit=100)), cpu=1.0, wait=0.0)
+    assert set(recent) <= {2, 3}
+
+
+def test_loop_limiter_grows_for_handlers_that_wait_until_the_core_is_busy():
+    # 1 ms of CPU and 5 ms of waiting: about 6 in flight keep the core busy.
+    assert set(settle_loop_limiter(LoopLimiter(LimiterConfig(initial_limit=2)), cpu=1.0, wait=5.0)) <= {7, 8}
+    # Mostly waiting (50 ms per 1 ms of CPU): it climbs to about 51 from the default start.
+    recent = settle_loop_limiter(LoopLimiter(LimiterConfig()), cpu=1.0, wait=50.0)
+    assert 51 <= min(recent) and max(recent) <= 53
+
+
+def test_loop_limiter_holds_without_demand_or_when_traffic_does_not_fill_it():
+    limiter = LoopLimiter(LimiterConfig(initial_limit=10))
+    limiter.on_window(queued=0.0, demand=False, busy=0.3)
+    assert limiter.limit == 10
+    for _ in range(4):
+        limiter.try_acquire()
+    limiter.on_window(queued=0.0, demand=True, busy=0.3)
+    assert limiter.limit == 10
+
+
+def test_loop_lag_without_a_busy_core_is_not_read_as_queueing():
+    """Timer lag from request-sized slices on a part-idle loop must not hold the limit down (seen on Linux)."""
+    limiter = LoopLimiter(LimiterConfig(initial_limit=6))
+    for _ in range(6):
+        limiter.try_acquire()
+    limiter.on_window(queued=1.4, demand=True, busy=0.6)
+    assert limiter.effective_limit == 7
+    limiter.on_window(queued=5.0, demand=False, busy=0.6)
+    assert limiter.effective_limit == 7
+
+
+def test_loop_limiter_backs_off_on_stalls_and_drops():
+    limiter = LoopLimiter(LimiterConfig(initial_limit=100))
+    limiter.on_stall()
+    assert limiter.limit == 90
+    limiter.try_acquire()
+    limiter.release(0.001, dropped=True)
+    assert limiter.limit == 81
+    assert (limiter.stalls, limiter.drops, limiter.in_flight) == (1, 1, 0)
+
+
+def test_the_algorithm_is_chosen_by_the_config():
+    assert isinstance(make_limiter(LimiterConfig()), LoopLimiter)
+    assert isinstance(make_limiter(LimiterConfig(algorithm='vegas')), VegasLimiter)
+    with pytest.raises(ValueError, match='algorithm'):
+        make_limiter(LimiterConfig(algorithm='gradient'))

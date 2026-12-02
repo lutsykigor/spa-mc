@@ -1,0 +1,59 @@
+[16:26:25] calibration baseline 408.0 ms; 10 scenarios x 3 rounds
+[16:26:38] round 1 asyncio-single-loop                               136 req/s  p50 496.12 ms  p99 527.61 ms  p99.9 528.21 ms  shed 0  err 0  (cpu x0.82)
+[16:26:55]   calibration x1.17 slower than baseline: CPU looks throttled, resting 45s
+[16:27:53] round 1 prefork-processes(4)                              456 req/s  p50 119.87 ms  p99 416.63 ms  p99.9 425.02 ms  shed 0  err 0  (cpu x0.89)
+  spa-mc: 4 of 4 workers active at the end
+[16:28:21] round 1 spa-mc(4)                                         450 req/s  p50 141.26 ms  p99 183.6 ms  p99.9 207.9 ms  shed 0  err 0  (cpu x0.81)
+  spa-mc: 4 of 4 workers active at the end
+[16:28:49] round 1 spa-mc(4)-vegas                                   436 req/s  p50 145.97 ms  p99 224.89 ms  p99.9 260.06 ms  shed 0  err 0  (cpu x0.82)
+[16:29:18] round 1 asyncio+threads(4)-free-threaded                  559 req/s  p50 112.86 ms  p99 146.22 ms  p99.9 151.78 ms  shed 0  err 0  (cpu x1.02)
+[16:29:47] round 1 neighbours:asyncio-single-loop                     95 req/s  p50 709.83 ms  p99 864.93 ms  p99.9 865.53 ms  shed 0  err 0  (cpu x0.78)
+[16:30:17] round 1 neighbours:prefork-processes(4)                   301 req/s  p50 207.02 ms  p99 463.85 ms  p99.9 469.89 ms  shed 0  err 0  (cpu x0.89)
+  spa-mc: 4 of 4 workers active at the end
+[16:30:47] round 1 neighbours:spa-mc(4)                              285 req/s  p50 229.65 ms  p99 277.3 ms  p99.9 324.68 ms  shed 0  err 0  (cpu x0.80)
+  spa-mc: 4 of 4 workers active at the end
+[16:31:18] round 1 neighbours:spa-mc(4)-vegas                        289 req/s  p50 223.62 ms  p99 283.68 ms  p99.9 372.59 ms  shed 0  err 0  (cpu x0.83)
+[16:31:48] round 1 neighbours:asyncio+threads(4)-free-threaded       371 req/s  p50 174.91 ms  p99 207.23 ms  p99.9 210.81 ms  shed 0  err 0  (cpu x0.82)
+[16:32:05]   calibration x1.12 slower than baseline: CPU looks throttled, resting 45s
+[16:33:02] round 2 asyncio-single-loop                               133 req/s  p50 503.13 ms  p99 693.46 ms  p99.9 693.63 ms  shed 0  err 0  (cpu x0.84)
+[16:33:29] round 2 prefork-processes(4)                              479 req/s  p50 118.79 ms  p99 332.57 ms  p99.9 341.64 ms  shed 0  err 0  (cpu x0.98)
+  spa-mc: 4 of 4 workers active at the end
+[16:33:58] round 2 spa-mc(4)                                         428 req/s  p50 148.91 ms  p99 196.05 ms  p99.9 221.93 ms  shed 0  err 0  (cpu x0.82)
+  spa-mc: 4 of 4 workers active at the end
+[16:34:26] round 2 spa-mc(4)-vegas                                   456 req/s  p50 138.89 ms  p99 225.69 ms  p99.9 279.91 ms  shed 0  err 0  (cpu x0.83)
+[16:34:53] round 2 asyncio+threads(4)-free-threaded                  528 req/s  p50 114.27 ms  p99 168.59 ms  p99.9 172.88 ms  shed 0  err 0  (cpu x0.82)
+[16:35:23] round 2 neighbours:asyncio-single-loop                     93 req/s  p50 722.62 ms  p99 1068.72 ms  p99.9 1069.64 ms  shed 0  err 0  (cpu x0.92)
+[16:35:52] round 2 neighbours:prefork-processes(4)                   303 req/s  p50 208.69 ms  p99 457.19 ms  p99.9 578.18 ms  shed 0  err 0  (cpu x0.82)
+  spa-mc: 4 of 4 workers active at the end
+[16:36:23] round 2 neighbours:spa-mc(4)                              284 req/s  p50 229.64 ms  p99 280.1 ms  p99.9 322.65 ms  shed 0  err 0  (cpu x0.82)
+  spa-mc: 4 of 4 workers active at the end
+[16:36:54] round 2 neighbours:spa-mc(4)-vegas                        285 req/s  p50 228.34 ms  p99 331.07 ms  p99.9 364.26 ms  shed 0  err 0  (cpu x0.87)
+[16:37:23] round 2 neighbours:asyncio+threads(4)-free-threaded       334 req/s  p50 176.22 ms  p99 311.99 ms  p99.9 324.95 ms  shed 0  err 0  (cpu x0.87)
+[16:37:51] round 3 asyncio-single-loop                               128 req/s  p50 519.2 ms  p99 606.89 ms  p99.9 606.92 ms  shed 0  err 0  (cpu x0.91)
+[16:38:18] round 3 prefork-processes(4)                              472 req/s  p50 115.55 ms  p99 325.61 ms  p99.9 327.64 ms  shed 0  err 0  (cpu x0.91)
+  spa-mc: 4 of 4 workers active at the end
+[16:38:46] round 3 spa-mc(4)                                         412 req/s  p50 156.01 ms  p99 189.76 ms  p99.9 199.63 ms  shed 0  err 0  (cpu x1.06)
+  spa-mc: 4 of 4 workers active at the end
+[16:39:15] round 3 spa-mc(4)-vegas                                   438 req/s  p50 147.05 ms  p99 213.52 ms  p99.9 227.54 ms  shed 0  err 0  (cpu x0.96)
+[16:39:42] round 3 asyncio+threads(4)-free-threaded                  536 req/s  p50 117.98 ms  p99 151.13 ms  p99.9 163.07 ms  shed 0  err 0  (cpu x0.87)
+[16:40:11] round 3 neighbours:asyncio-single-loop                     88 req/s  p50 712.85 ms  p99 860.17 ms  p99.9 861.24 ms  shed 0  err 0  (cpu x0.86)
+[16:40:41] round 3 neighbours:prefork-processes(4)                   300 req/s  p50 209.48 ms  p99 491.49 ms  p99.9 532.86 ms  shed 0  err 0  (cpu x0.84)
+  spa-mc: 4 of 4 workers active at the end
+[16:41:11] round 3 neighbours:spa-mc(4)                              283 req/s  p50 228.21 ms  p99 302.87 ms  p99.9 340.17 ms  shed 0  err 0  (cpu x0.89)
+  spa-mc: 4 of 4 workers active at the end
+[16:41:42] round 3 neighbours:spa-mc(4)-vegas                        289 req/s  p50 223.59 ms  p99 292.54 ms  p99.9 339.27 ms  shed 0  err 0  (cpu x0.98)
+[16:42:12] round 3 neighbours:asyncio+threads(4)-free-threaded       368 req/s  p50 175.83 ms  p99 235.54 ms  p99.9 242.04 ms  shed 0  err 0  (cpu x0.87)
+[16:42:27] wrote results/linux-docker-i7-1360p-cpu.json
+
+| scenario | req/s | p50 ms | p99 ms | p99.9 ms | shed | errors | cpu factor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| asyncio-single-loop | 133 | 503.13 | 693.46 | 693.63 | 0 | 0 | 0.835 |
+| prefork-processes(4) | 472 | 115.55 | 325.61 | 327.64 | 0 | 0 | 0.906 |
+| spa-mc(4) | 428 | 148.91 | 196.05 | 221.93 | 0 | 0 | 0.823 |
+| spa-mc(4)-vegas | 438 | 147.05 | 213.52 | 227.54 | 0 | 0 | 0.958 |
+| asyncio+threads(4)-free-threaded | 536 | 117.98 | 151.13 | 163.07 | 0 | 0 | 0.87 |
+| neighbours:asyncio-single-loop | 93 | 722.62 | 1068.72 | 1069.64 | 0 | 0 | 0.918 |
+| neighbours:prefork-processes(4) | 301 | 207.02 | 463.85 | 469.89 | 0 | 0 | 0.894 |
+| neighbours:spa-mc(4) | 284 | 229.64 | 280.1 | 322.65 | 0 | 0 | 0.819 |
+| neighbours:spa-mc(4)-vegas | 289 | 223.62 | 283.68 | 372.59 | 0 | 0 | 0.834 |
+| neighbours:asyncio+threads(4)-free-threaded | 368 | 175.83 | 235.54 | 242.04 | 0 | 0 | 0.869 |

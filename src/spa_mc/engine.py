@@ -440,13 +440,16 @@ class Engine:
         self._router_waiting[0] = 1
         max_wait = self._base_config['max_queue_wait']
         now = time.monotonic()
+        # One read of every worker's record for the whole batch: completions only lower a worker's outstanding count,
+        # so a slightly old record can only make the router more cautious, and the next wake-up reads again.
+        snapshot = self._snapshot()
         while self._queue:
             sock, arrived = self._queue[0]
             if max_wait is not None and now - arrived >= max_wait:
                 self._queue.popleft()
                 self._shed(sock)
                 continue
-            worker_id = self._pick()
+            worker_id = self._pick(snapshot=snapshot)
             if worker_id is None:
                 if self._waiting_since is None:
                     self._waiting_since = now
@@ -482,35 +485,45 @@ class Engine:
             except Exception:
                 traceback.print_exc(file=sys.stderr)
 
-    def _pick(self, *, ignore_capacity: bool = False, peek: bool = False) -> int | None:
+    def _snapshot(self) -> list[tuple | None]:
+        """Each worker's raw telemetry record (None for a parked worker or an unreadable record)."""
+        return [
+            telemetry.try_read_raw(self.slab, worker_id) if self._active[worker_id] else None
+            for worker_id in range(self.workers)
+        ]
+
+    def _pick(
+        self, *, ignore_capacity: bool = False, peek: bool = False, snapshot: list[tuple | None] | None = None
+    ) -> int | None:
+        if snapshot is None:
+            snapshot = self._snapshot()
         if self.routing == 'round_robin':
-            return self._pick_round_robin(ignore_capacity, peek)
-        return self._pick_least_loaded(ignore_capacity, peek)
+            return self._pick_round_robin(snapshot, ignore_capacity, peek)
+        return self._pick_least_loaded(snapshot, ignore_capacity, peek)
 
-    def _capacity(self, stats: WorkerStats, ignore_capacity: bool) -> float:
-        if ignore_capacity or not stats.limit:
+    def _capacity(self, record: tuple, ignore_capacity: bool) -> float:
+        limit = record[telemetry.RAW_LIMIT]
+        if ignore_capacity or not limit:
             return UNLIMITED
-        return stats.limit + self.worker_queue
+        return limit + self.worker_queue
 
-    def _outstanding(self, stats: WorkerStats) -> int:
-        return self._dispatched[stats.worker_id] - stats.completed - stats.shed
+    def _outstanding(self, worker_id: int, record: tuple) -> int:
+        return self._dispatched[worker_id] - record[telemetry.RAW_COMPLETED] - record[telemetry.RAW_SHED]
 
-    def _pick_round_robin(self, ignore_capacity: bool, peek: bool) -> int | None:
+    def _pick_round_robin(self, snapshot: list[tuple | None], ignore_capacity: bool, peek: bool) -> int | None:
         for offset in range(self.workers):
             worker_id = (self._next + offset) % self.workers
-            if not self._active[worker_id]:
+            record = snapshot[worker_id]
+            if record is None or record[telemetry.RAW_STATE] != WorkerState.READY:
                 continue
-            stats = telemetry.try_read(self.slab, worker_id)
-            if stats is None or stats.state is not WorkerState.READY:
-                continue
-            if self._outstanding(stats) >= self._capacity(stats, ignore_capacity):
+            if self._outstanding(worker_id, record) >= self._capacity(record, ignore_capacity):
                 continue
             if not peek:
                 self._next = (worker_id + 1) % self.workers
             return worker_id
         return None
 
-    def _pick_least_loaded(self, ignore_capacity: bool, peek: bool) -> int | None:
+    def _pick_least_loaded(self, snapshot: list[tuple | None], ignore_capacity: bool, peek: bool) -> int | None:
         now = time.monotonic()
         healthy: tuple[float, int] | None = None
         fallback: tuple[float, int] | None = None
@@ -518,19 +531,17 @@ class Engine:
         threshold_ms = self.stall_threshold * 1000.0
         for offset in range(self.workers):
             worker_id = (self._next + offset) % self.workers
-            if not self._active[worker_id]:
+            record = snapshot[worker_id]
+            if record is None or record[telemetry.RAW_STATE] != WorkerState.READY:
                 continue
-            stats = telemetry.try_read(self.slab, worker_id)
-            if stats is None or stats.state is not WorkerState.READY:
-                continue
-            fresh = now - stats.heartbeat <= self._stale_after
+            fresh = now - record[telemetry.RAW_HEARTBEAT] <= self._stale_after
             any_fresh = any_fresh or fresh
-            limit = stats.limit or UNLIMITED
-            outstanding = self._outstanding(stats)
-            if outstanding >= self._capacity(stats, ignore_capacity):
+            limit = record[telemetry.RAW_LIMIT] or UNLIMITED
+            outstanding = self._outstanding(worker_id, record)
+            if outstanding >= self._capacity(record, ignore_capacity):
                 continue
             # Queue depth dominates; loop lag scales it so sub-threshold jitter cannot outweigh one request.
-            score = (outstanding + 1) / limit * (1 + stats.loop_lag_ms / threshold_ms)
+            score = (outstanding + 1) / limit * (1 + record[telemetry.RAW_LOOP_LAG_MS] / threshold_ms)
             candidate = (score, worker_id)
             if fresh:
                 healthy = min(healthy, candidate) if healthy else candidate

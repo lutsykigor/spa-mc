@@ -114,15 +114,24 @@ def read(buffer: memoryview, worker_id: int) -> WorkerStats:
 
 def try_read(buffer: memoryview, worker_id: int, max_retries: int = 64) -> WorkerStats | None:
     """None when no intact copy was seen within the retry budget (e.g. a writer frozen mid-copy)."""
+    body = try_read_raw(buffer, worker_id, max_retries)
+    return None if body is None else _to_stats(worker_id, body)
+
+
+# Field positions in the tuple `try_read_raw` returns, for the router's hot path.
+RAW_STATE, RAW_LIMIT, RAW_COMPLETED, RAW_SHED, RAW_LOOP_LAG_MS, RAW_HEARTBEAT = 0, 3, 6, 7, 11, 14
+
+
+def try_read_raw(buffer: memoryview, worker_id: int, max_retries: int = 64) -> tuple | None:
+    """Like `try_read`, but the unpacked fields as a plain tuple (see the RAW_* positions): no object is built."""
     offset = worker_id * STRIDE
     for _ in range(max_retries):
         record = bytes(buffer[offset : offset + RECORD])
         if record == _NEVER_WRITTEN:
-            return _to_stats(worker_id, _BODY.unpack(record[_CRC.size :]))
-        (crc,) = _CRC.unpack_from(record)
+            return _BODY.unpack(record[_CRC.size :])
         body = record[_CRC.size :]
-        if zlib.crc32(body) == crc:
-            return _to_stats(worker_id, _BODY.unpack(body))
+        if zlib.crc32(body) == _CRC.unpack_from(record)[0]:
+            return _BODY.unpack(body)
     return None
 
 

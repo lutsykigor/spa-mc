@@ -7,8 +7,8 @@ throttled, so the harness rests and re-checks before measuring. Scenarios are in
 several rounds and the median round is reported, so slow drift cannot favour one model.
 Clients back off 5 ms after a shed (BUSY) reply, as a well-behaved client would.
 
-usage: run_bench.py [--suite throughput|noisy|neighbours|dispatch|sized|hog|all] [--rounds 3] [--duration 8]
-                    [--out results.json]
+usage: run_bench.py [--suite throughput|noisy|neighbours|dispatch|sized|models|hog|all] [--app cpu|api]
+                    [--rounds 3] [--duration 8] [--out results.json]
 """
 
 import argparse
@@ -18,18 +18,21 @@ import multiprocessing
 import os
 import platform
 import random
+import socket
 import statistics
 import subprocess
 import sys
 import time
 from pathlib import Path
 
+import api_app
+
 HERE = Path(__file__).resolve().parent
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    suites = ['throughput', 'noisy', 'neighbours', 'dispatch', 'sized', 'hog', 'all']
+    suites = ['throughput', 'noisy', 'neighbours', 'dispatch', 'sized', 'models', 'hog', 'all']
     parser.add_argument('--suite', choices=suites, default='all')
     parser.add_argument('--workers', type=int, default=4)
     parser.add_argument('--rounds', type=int, default=3)
@@ -47,13 +50,18 @@ def main() -> None:
         default=80.0,
         help='mean busy and idle period of each process in neighbours: scenarios',
     )
+    parser.add_argument('--app', choices=['cpu', 'api'], default='cpu', help='request handler; see bench/api_app.py')
     parser.add_argument('--affinity', default='0xf00', help='CPU mask the servers may use in sized scenarios')
-    parser.add_argument('--only', help='run only scenarios whose name contains this text')
+    parser.add_argument('--diagnose', action='store_true', help='models suite: add unpinned and reuseport spa-mc')
+    parser.add_argument('--only', help='run only scenarios whose name contains one of these comma-separated texts')
     parser.add_argument('--python-ft', help='free-threaded interpreter for the threads-ft scenario')
     parser.add_argument('--out', default=str(HERE.parent / 'results' / 'results.json'))
     args = parser.parse_args()
 
     scenarios = build_scenarios(args)
+    if args.app == 'api':
+        api_app.ensure_database()
+        scenarios = [(name, [*command, '--app', 'api']) for name, command in scenarios]
     baseline = args.baseline_ms / 1000 if args.baseline_ms else calibrate()
     log(f'calibration baseline {baseline * 1000:.1f} ms; {len(scenarios)} scenarios x {args.rounds} rounds')
     results: dict[str, list[dict]] = {name: [] for name, _ in scenarios}
@@ -130,6 +138,23 @@ def build_scenarios(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
         ]
         for prefix, extra in (('', []), ('noisy:', ['--noisy']), ('neighbours:', [])):
             scenarios += [(f'{prefix}{name}({n})', [*cmd, *extra]) for name, cmd in variants]
+    if args.suite == 'models':
+        # The main concurrency models, with no interference and with competing processes.
+        variants = [
+            ('asyncio-single-loop', [py, server, 'single', '1']),
+            (f'prefork-processes({n})', [py, server, 'prefork', n]),
+            (f'spa-mc({n})', [py, server, 'spa-mc', n]),
+            (f'spa-mc({n})-vegas', [py, server, 'spa-mc', n, '--limiter', 'vegas']),
+        ]
+        if args.diagnose:
+            variants.append((f'spa-mc({n})-unpinned', [py, server, 'spa-mc', n, '--no-pin']))
+            if hasattr(socket, 'SO_REUSEPORT') and sys.platform.startswith('linux'):
+                # No router: each worker has its own listener and the kernel spreads connections, as for pre-fork.
+                variants.append((f'spa-mc({n})-reuseport', [py, server, 'spa-mc', n, '--routing', 'reuseport']))
+        if args.python_ft:
+            variants.append((f'asyncio+threads({n})-free-threaded', [args.python_ft, server, 'threads', n]))
+        for prefix in ('', 'neighbours:'):
+            scenarios += [(f'{prefix}{name}', cmd) for name, cmd in variants]
     if args.suite == 'sized':
         # Every server is restricted to the CPUs in --affinity, as in a container, while Python still reports every
         # CPU of the machine. A pre-fork server sized the usual way starts os.cpu_count() processes; spa-mc 'auto'
@@ -151,7 +176,8 @@ def build_scenarios(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
             ('hog:spa-mc(auto)-no-parking', auto),
         ]
     if args.only:
-        scenarios = [(name, cmd) for name, cmd in scenarios if args.only in name]
+        wanted = args.only.split(',')
+        scenarios = [(name, cmd) for name, cmd in scenarios if any(text in name for text in wanted)]
     return scenarios
 
 
@@ -223,7 +249,9 @@ def measure(command: list[str], args: argparse.Namespace, hogs: int = 0, bursty:
         # Let the engine's adaptation see the competition before measuring.
         time.sleep(2.0 if hogs else 0.0)
         with context.Pool(args.clients) as pool:
-            parts = pool.starmap(load_client, [(port, args.concurrency, args.duration, args.work)] * args.clients)
+            parts = pool.starmap(
+                load_client, [(port, args.concurrency, args.duration, args.work, args.app)] * args.clients
+            )
         for hog in hog_processes:
             hog.terminate()
             hog.join()
@@ -248,18 +276,24 @@ def measure(command: list[str], args: argparse.Namespace, hogs: int = 0, bursty:
     }
 
 
-def load_client(port: int, concurrency: int, duration: float, work: int) -> dict:
-    return asyncio.run(_load(port, concurrency, duration, work))
+def load_client(port: int, concurrency: int, duration: float, work: int, app: str = 'cpu') -> dict:
+    return asyncio.run(_load(port, concurrency, duration, work, app))
 
 
-async def _load(port: int, concurrency: int, duration: float, work: int) -> dict:
+async def _load(port: int, concurrency: int, duration: float, work: int, app: str = 'cpu') -> dict:
     stats = {'latencies': [], 'shed': 0, 'errors': 0}
     deadline = time.perf_counter() + duration
-    payload = f'{work}\n'.encode()
+    # The api app gets varied orders; a reply counts only if it is a complete 200 response.
+    payloads = [api_app.http_request(seed) for seed in range(256)] if app == 'api' else [f'{work}\n'.encode()]
+    valid = (lambda reply: reply.startswith(b'HTTP/1.1 200')) if app == 'api' else bool
+    sent = 0
 
     async def one_connection_at_a_time() -> None:
+        nonlocal sent
         while time.perf_counter() < deadline:
             started = time.perf_counter()
+            payload = payloads[sent % len(payloads)]
+            sent += 1
             try:
                 reader, writer = await asyncio.open_connection('127.0.0.1', port)
                 writer.write(payload)
@@ -273,7 +307,7 @@ async def _load(port: int, concurrency: int, duration: float, work: int) -> dict
             if reply == b'BUSY\n':
                 stats['shed'] += 1
                 await asyncio.sleep(0.005)
-            elif reply:
+            elif valid(reply):
                 stats['latencies'].append(time.perf_counter() - started)
             else:
                 stats['errors'] += 1

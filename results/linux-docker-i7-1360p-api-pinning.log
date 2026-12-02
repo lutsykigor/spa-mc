@@ -1,0 +1,68 @@
+[14:39:28] calibration baseline 337.4 ms; 8 scenarios x 3 rounds
+[14:39:41] round 1 prefork-processes(4)                             2572 req/s  p50 24.26 ms  p99 44.95 ms  p99.9 54.31 ms  shed 0  err 0  (cpu x1.03)
+  spa-mc: 4 of 4 workers active at the end
+[14:40:09] round 1 spa-mc(4)                                        1907 req/s  p50 33.32 ms  p99 44.1 ms  p99.9 50.18 ms  shed 0  err 0  (cpu x1.06)
+  spa-mc: 4 of 4 workers active at the end
+[14:40:37] round 1 spa-mc(4)-unpinned                               1860 req/s  p50 34.05 ms  p99 47.25 ms  p99.9 72.27 ms  shed 0  err 0  (cpu x1.06)
+[14:40:55]   calibration x1.12 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[14:41:53] round 1 spa-mc(4)-reuseport                              1788 req/s  p50 24.31 ms  p99 101.13 ms  p99.9 111.62 ms  shed 0  err 0  (cpu x0.99)
+[14:42:11]   calibration x1.33 slower than baseline: CPU looks throttled, resting 45s
+[14:43:10] round 1 neighbours:prefork-processes(4)                  1896 req/s  p50 32.24 ms  p99 66.55 ms  p99.9 76.69 ms  shed 0  err 0  (cpu x1.02)
+[14:43:27]   calibration x1.16 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[14:44:28] round 1 neighbours:spa-mc(4)                             1391 req/s  p50 44.95 ms  p99 67.99 ms  p99.9 103.16 ms  shed 0  err 0  (cpu x0.99)
+[14:44:45]   calibration x1.50 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[14:45:46] round 1 neighbours:spa-mc(4)-unpinned                    1396 req/s  p50 45.01 ms  p99 65.92 ms  p99.9 101.31 ms  shed 0  err 0  (cpu x1.04)
+  spa-mc: 4 of 4 workers active at the end
+[14:46:17] round 1 neighbours:spa-mc(4)-reuseport                   1306 req/s  p50 39.66 ms  p99 146.87 ms  p99.9 162.44 ms  shed 0  err 0  (cpu x1.01)
+[14:46:44] round 2 prefork-processes(4)                             2612 req/s  p50 23.8 ms  p99 43.27 ms  p99.9 50.85 ms  shed 0  err 0  (cpu x1.03)
+[14:47:01]   calibration x1.19 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[14:47:59] round 2 spa-mc(4)                                        1859 req/s  p50 34.07 ms  p99 46.95 ms  p99.9 84.97 ms  shed 0  err 0  (cpu x1.00)
+[14:48:17]   calibration x1.10 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[14:49:16] round 2 spa-mc(4)-unpinned                               1897 req/s  p50 33.53 ms  p99 46.16 ms  p99.9 52.28 ms  shed 0  err 0  (cpu x1.06)
+  spa-mc: 4 of 4 workers active at the end
+[14:49:44] round 2 spa-mc(4)-reuseport                              1809 req/s  p50 26.33 ms  p99 99.85 ms  p99.9 110.31 ms  shed 0  err 0  (cpu x1.02)
+[14:50:13] round 2 neighbours:prefork-processes(4)                  1809 req/s  p50 33.96 ms  p99 69.14 ms  p99.9 87.07 ms  shed 0  err 0  (cpu x1.06)
+  spa-mc: 4 of 4 workers active at the end
+[14:50:44] round 2 neighbours:spa-mc(4)                             1331 req/s  p50 46.59 ms  p99 73.53 ms  p99.9 93.91 ms  shed 0  err 0  (cpu x1.10)
+  spa-mc: 4 of 4 workers active at the end
+[14:51:15] round 2 neighbours:spa-mc(4)-unpinned                    1370 req/s  p50 45.72 ms  p99 68.43 ms  p99.9 104.36 ms  shed 0  err 0  (cpu x1.05)
+  spa-mc: 4 of 4 workers active at the end
+[14:51:45] round 2 neighbours:spa-mc(4)-reuseport                   1335 req/s  p50 40.16 ms  p99 135.88 ms  p99.9 152.49 ms  shed 0  err 0  (cpu x0.99)
+[14:52:03]   calibration x1.19 slower than baseline: CPU looks throttled, resting 45s
+[14:52:50]   calibration x1.20 slower than baseline: CPU looks throttled, resting 45s
+[14:53:37]   calibration x1.15 slower than baseline: CPU looks throttled, resting 45s
+[14:54:34] round 3 prefork-processes(4)                             2615 req/s  p50 23.74 ms  p99 43.69 ms  p99.9 51.9 ms  shed 0  err 0  (cpu x1.02)
+  spa-mc: 4 of 4 workers active at the end
+[14:55:03] round 3 spa-mc(4)                                        1911 req/s  p50 33.12 ms  p99 45.59 ms  p99.9 71.06 ms  shed 0  err 0  (cpu x1.08)
+[14:55:20]   calibration x1.26 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[14:56:18] round 3 spa-mc(4)-unpinned                               1916 req/s  p50 33.04 ms  p99 44.68 ms  p99.9 73.54 ms  shed 0  err 0  (cpu x1.00)
+  spa-mc: 4 of 4 workers active at the end
+[14:56:46] round 3 spa-mc(4)-reuseport                              1844 req/s  p50 31.54 ms  p99 79.07 ms  p99.9 88.48 ms  shed 0  err 0  (cpu x1.05)
+[14:57:04]   calibration x1.21 slower than baseline: CPU looks throttled, resting 45s
+[14:58:03] round 3 neighbours:prefork-processes(4)                  1885 req/s  p50 32.97 ms  p99 67.96 ms  p99.9 84.06 ms  shed 0  err 0  (cpu x1.01)
+[14:58:21]   calibration x1.11 slower than baseline: CPU looks throttled, resting 45s
+[14:59:08]   calibration x1.11 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[15:00:09] round 3 neighbours:spa-mc(4)                             1315 req/s  p50 47.15 ms  p99 75.77 ms  p99.9 100.54 ms  shed 0  err 0  (cpu x1.05)
+  spa-mc: 4 of 4 workers active at the end
+[15:00:39] round 3 neighbours:spa-mc(4)-unpinned                    1361 req/s  p50 45.89 ms  p99 70.24 ms  p99.9 98.63 ms  shed 0  err 0  (cpu x1.08)
+  spa-mc: 4 of 4 workers active at the end
+[15:01:10] round 3 neighbours:spa-mc(4)-reuseport                   1294 req/s  p50 42.69 ms  p99 147.59 ms  p99.9 180.6 ms  shed 0  err 0  (cpu x1.00)
+[15:01:25] wrote results/linux-docker-i7-1360p-api-pinning.json
+
+| scenario | req/s | p50 ms | p99 ms | p99.9 ms | shed | errors | cpu factor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| prefork-processes(4) | 2612 | 23.8 | 43.27 | 50.85 | 0 | 0 | 1.033 |
+| spa-mc(4) | 1907 | 33.32 | 44.1 | 50.18 | 0 | 0 | 1.058 |
+| spa-mc(4)-unpinned | 1897 | 33.53 | 46.16 | 52.28 | 0 | 0 | 1.064 |
+| spa-mc(4)-reuseport | 1809 | 26.33 | 99.85 | 110.31 | 0 | 0 | 1.023 |
+| neighbours:prefork-processes(4) | 1885 | 32.97 | 67.96 | 84.06 | 0 | 0 | 1.011 |
+| neighbours:spa-mc(4) | 1331 | 46.59 | 73.53 | 93.91 | 0 | 0 | 1.099 |
+| neighbours:spa-mc(4)-unpinned | 1370 | 45.72 | 68.43 | 104.36 | 0 | 0 | 1.051 |
+| neighbours:spa-mc(4)-reuseport | 1306 | 39.66 | 146.87 | 162.44 | 0 | 0 | 1.006 |

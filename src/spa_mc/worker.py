@@ -21,7 +21,7 @@ from concurrent import interpreters
 from dataclasses import dataclass
 
 from spa_mc import handlers, telemetry, topology
-from spa_mc.limiter import LimiterConfig, VegasLimiter
+from spa_mc.limiter import LimiterConfig, LoopLimiter, VegasLimiter, make_limiter
 from spa_mc.telemetry import WorkerState
 
 STOP = -1
@@ -32,6 +32,9 @@ TIMER_SLACK = 0.002
 # time.thread_time() advances in whole scheduler ticks on Windows (1/64 s), so one watchdog tick can under-read its
 # CPU time by that much; elsewhere it is precise.
 CPU_CLOCK_STEP = 1 / 64 if sys.platform == 'win32' else 0.0
+# The loop limiter observes this long before adjusting: enough requests to average CPU time per request over, and on
+# Windows long enough that the 1/64 s steps of the thread CPU clock leave the busy share accurate to about 6%.
+LIMIT_WINDOW = 0.25 if sys.platform == 'win32' else 0.1
 
 Handler = Callable[[asyncio.StreamReader, asyncio.StreamWriter], Awaitable[None]]
 
@@ -42,12 +45,22 @@ class _Waiting:
     expiry: asyncio.TimerHandle | None = None
 
 
+@dataclass(slots=True)
+class _LimitWindow:
+    started: float
+    cpu: float
+    completed: int
+    lag_sum: float = 0.0
+    ticks: int = 0
+    demand: bool = False
+
+
 @dataclass(frozen=True, slots=True)
 class WorkerContext:
     worker_id: int
     core: int
     pinned: bool
-    limiter: VegasLimiter | None
+    limiter: LoopLimiter | VegasLimiter | None
 
 
 _context: WorkerContext | None = None
@@ -133,7 +146,7 @@ class _Worker:
         self.doorbell_fd = doorbell_fd
         self.state = WorkerState.STARTING
         self.core = -1
-        self.limiter = VegasLimiter(LimiterConfig(**config['limiter'])) if config['limiter'] else None
+        self.limiter = make_limiter(LimiterConfig(**config['limiter'])) if config['limiter'] else None
         self.shed_response = config['shed_response'].encode('latin-1')
         self.overload = config['overload']
         self.max_queue_wait = config['max_queue_wait']
@@ -338,11 +351,13 @@ class _Worker:
         interval = self.config['watchdog_interval']
         threshold = self.config['stall_threshold'] + CPU_CLOCK_STEP
         last_wall, last_cpu = self.loop.time(), time.thread_time()
+        window = _LimitWindow(last_wall, last_cpu, self.completed)
+        on_window = getattr(self.limiter, 'on_window', None)
         while True:
             await asyncio.sleep(interval)
             wall, cpu = self.loop.time(), time.thread_time()
             elapsed = wall - last_wall
-            # Lag spent running our own code is load (Vegas sees it in RTT); only time off the CPU is a stall.
+            # Lag spent running our own code is load; only time off the CPU is a stall.
             off_cpu = elapsed - (cpu - last_cpu) - interval
             last_wall, last_cpu = wall, cpu
             self.loop_lag = max(0.0, elapsed - interval)
@@ -352,7 +367,26 @@ class _Worker:
                 self.stalls += 1
                 if self.limiter:
                     self.limiter.on_stall()
+            if on_window:
+                window.lag_sum += self.loop_lag
+                window.ticks += 1
+                window.demand = window.demand or bool(self.waiting) or bool(self.router_waiting[0])
+                if wall - window.started >= LIMIT_WINDOW:
+                    try:
+                        self._end_window(window, wall, cpu, on_window)
+                    except Exception:
+                        # The watchdog is the worker's heartbeat: a failing limiter must not stop it.
+                        traceback.print_exc(file=sys.stderr)
+                        window.__init__(wall, cpu, self.completed)
             self.publish()
+
+    def _end_window(self, window: _LimitWindow, wall: float, cpu: float, on_window: Callable) -> None:
+        done = self.completed - window.completed
+        if done:
+            # The watchdog's lag is how long ready work waited for the loop; in requests, the queue on this core.
+            used = max(cpu - window.cpu, 1e-6)
+            on_window(window.lag_sum / window.ticks / (used / done), window.demand, used / (wall - window.started))
+        window.__init__(wall, cpu, self.completed)
 
 
 def shed(sock: socket.socket, response: bytes, loop: asyncio.AbstractEventLoop) -> None:

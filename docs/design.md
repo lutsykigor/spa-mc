@@ -13,7 +13,7 @@
  ├─────────────────────┼───────────────────────────────────────────────┼─┤
  │ worker 0 (own interpreter, own GIL, own thread, pinned to cpu 0)    ▼ │
  │   asyncio loop: inbox ─► under limit? run : FIFO wait ─► handler task │
- │                 lag watchdog ─► limiter.on_stall, heartbeat           │
+ │                 lag watchdog ─► limiter (busy, lag), heartbeat        │
  │ worker 1 … worker N-1 (same)                                          │
  └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -26,7 +26,7 @@
 | `spa_mc.handlers` | both | turns a handler function into an importable `module:name`, and imports it in a worker |
 | `spa_mc.engine` | main interpreter | creates the subinterpreters and their threads, waits for `READY`, accepts connections, routes them, stops everything |
 | `spa_mc.worker` | each subinterpreter | the per-core asyncio loop: fd handoff (or `SO_REUSEPORT` listener), concurrency limit and FIFO wait queue, handler tasks, lag watchdog, telemetry publishing |
-| `spa_mc.limiter` | anywhere | `VegasLimiter`, a pure (clock-free) adaptive concurrency limit |
+| `spa_mc.limiter` | anywhere | `LoopLimiter` (default) and `VegasLimiter`, pure (clock-free) adaptive concurrency limits |
 | `spa_mc.telemetry` | both | the shared per-worker record, CRC-checked against torn reads |
 | `spa_mc.topology` | both | CPU budget (affinity, SMT siblings collapsed on Linux, cgroup v1/v2 CPU limit) and per-thread pinning (Linux `sched_setaffinity`, Windows `SetThreadIdealProcessor`) |
 | `spa_mc.autoscale` | main interpreter | pure decision logic: which workers take traffic, when to start more |
@@ -67,20 +67,27 @@ frozen one.
 inbox and in the worker's wait queue. A worker is *full* at `limit + worker_queue` outstanding (`limit` in shed mode).
 
 **A stall means time off the CPU.** The watchdog ticks every 5 ms and compares wall time with the thread's CPU time
-(`time.thread_time()`). Lag spent running the worker's own code is load, which the Vegas RTT signal already handles;
+(`time.thread_time()`). Lag spent running the worker's own code is load, which the limit already handles;
 only lag the thread spent descheduled or blocked (`off_cpu >= stall_threshold`) counts as a stall and triggers
 the multiplicative decrease. Without this distinction a merely busy worker looks preempted and its limit collapses.
 
-**The limit follows Netflix `VegasLimit`**, with multiplicative decrease reserved for hard signals
-(drop, request timeout, loop stall). It caps how many requests a core runs *at once*, the point past which more
-concurrency only adds contention; it does not cap how many it accepts. The RTT sample is the handler's duration,
-excluding time spent waiting, so queueing does not distort it.
-Three departures, all measured: the queue estimate uses the smoothed RTT, because one request's RTT depends on where it
-landed in the loop's queue and judging each alone let a few fast samples ratchet the limit from 5 up to 34; the
-periodic re-baseline of the no-load RTT takes the fastest sample of the window just ended, not the next sample, which
-under steady load is usually a queued one; and the queue targets default to 1–2 requests per worker instead of
-Netflix's 3–6, since the excess now waits in the router's shared queue. CPU-bound handlers then settle at a limit of
-2–4, and I/O-bound ones still grow to dozens.
+**The limit is read from the event loop, not from response times.** It caps how many requests a core runs *at once*;
+it does not cap how many it accepts. Every 100 ms (250 ms on Windows, where the thread CPU clock moves in 1/64 s steps)
+the watchdog reports three things to the `LoopLimiter`: how busy the loop's thread was (CPU time / wall time), how
+many requests' worth of work waited for the loop (mean timer lag / CPU time per request), and whether requests waited
+for a slot. With demand, a core that is not yet 95% busy, or has almost nothing queued, gets a higher limit; a busy
+core with more than two requests queued gets a lower one; drops, request timeouts and loop stalls still cut it by 10%.
+A request awaiting I/O neither uses the core nor delays the loop, so I/O-bound handlers grow the limit until the core
+is busy, and CPU-bound ones settle where a request or two waits for it, leaving the rest in the router's shared queue.
+Busy share is the deciding signal because lag alone misleads: a loop running 1.5 ms request slices fires its timers
+about 2 ms late even when 40% idle, and Linux rounds timer waits up to whole milliseconds.
+
+The first limit followed Netflix `VegasLimit`, which infers queueing from response times. It needed three fixes
+(smoothed RTT, a re-baseline from the window's fastest sample, configurable targets) to settle under CPU-bound load,
+and still failed on a realistic handler that waits 5 ms on another service: that wait's jitter read as queueing and
+held each worker at 8–9 requests, 13% below no limit at all on Linux and 20% with lower targets. The loop limiter
+reaches no-limit throughput there (2274 against 2295 req/s) while matching Vegas on CPU-bound tail latency. Vegas
+remains available as `LimiterConfig(algorithm='vegas')`.
 
 **Overload queues by default, in one queue.** A connection that arrives when every worker is full waits in a FIFO in
 the router and goes to whichever worker frees a slot first, so it never sits behind a worker that has slowed down
@@ -147,7 +154,7 @@ it lowered throughput: −18% with a busy-loop process per CPU, −2% with four,
   It would put all parsing on the main interpreter's single GIL, the bottleneck the design exists to remove.
   Zero-copy `memoryview` sharing itself is verified and available to users.
 - **Thread priority (`os.setpriority`)**: needs `CAP_SYS_NICE`.
-- **Gradient2**: replaced by Vegas plus periodic re-probe of the no-load RTT.
+- **Gradient2**, and Vegas as the default: both judge queueing from response times, which I/O waits distort.
 
 ## Known limits
 

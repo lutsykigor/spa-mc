@@ -1,0 +1,84 @@
+﻿[17:20:27] calibration baseline 296.0 ms; 10 scenarios x 3 rounds
+[17:20:41] round 1 asyncio-single-loop                               144 req/s  p50 466.89 ms  p99 487.74 ms  p99.9 490.52 ms  shed 0  err 0  (cpu x1.04)
+[17:21:11] round 1 prefork-processes(4)                              536 req/s  p50 113.15 ms  p99 290.73 ms  p99.9 309.53 ms  shed 0  err 0  (cpu x1.06)
+[17:21:30]   calibration x1.11 slower than baseline: CPU looks throttled, resting 45s
+uv :   spa-mc: 4 of 4 workers active at the end
+At line:1 char:397
++ ... find 3.14t; uv run python bench/run_bench.py --suite models --app cpu ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (  spa-mc: 4 of ...tive at the end:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[17:22:30] round 1 spa-mc(4)                                         540 req/s  p50 118.31 ms  p99 161.71 ms  p99.9 173.29 ms  shed 0  err 0  (cpu x1.00)
+[17:22:48]   calibration x1.23 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[17:23:48] round 1 spa-mc(4)-vegas                                   532 req/s  p50 119.48 ms  p99 173.72 ms  p99.9 204.86 ms  shed 0  err 0  (cpu x0.98)
+[17:24:06]   calibration x1.11 slower than baseline: CPU looks throttled, resting 45s
+[17:24:54]   calibration x1.12 slower than baseline: CPU looks throttled, resting 45s
+[17:25:53] round 1 asyncio+threads(4)-free-threaded                  404 req/s  p50 158.3 ms  p99 186.24 ms  p99.9 190.41 ms  shed 0  err 0  (cpu x0.98)
+[17:26:27] round 1 neighbours:asyncio-single-loop                    110 req/s  p50 595.52 ms  p99 763.25 ms  p99.9 767.11 ms  shed 0  err 0  (cpu x1.06)
+[17:26:45]   calibration x1.15 slower than baseline: CPU looks throttled, resting 45s
+[17:27:50] round 1 neighbours:prefork-processes(4)                   391 req/s  p50 158.03 ms  p99 352.99 ms  p99.9 370.57 ms  shed 0  err 0  (cpu x0.94)
+[17:28:08]   calibration x1.11 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[17:29:14] round 1 neighbours:spa-mc(4)                              368 req/s  p50 177.5 ms  p99 236.39 ms  p99.9 256.06 ms  shed 0  err 0  (cpu x1.09)
+  spa-mc: 4 of 4 workers active at the end
+[17:29:50] round 1 neighbours:spa-mc(4)-vegas                        368 req/s  p50 176.93 ms  p99 228.9 ms  p99.9 248.82 ms  shed 0  err 0  (cpu x1.05)
+[17:30:08]   calibration x1.15 slower than baseline: CPU looks throttled, resting 45s
+[17:31:11] round 1 neighbours:asyncio+threads(4)-free-threaded       281 req/s  p50 231.13 ms  p99 272.84 ms  p99.9 277.83 ms  shed 0  err 0  (cpu x0.96)
+[17:31:30]   calibration x1.16 slower than baseline: CPU looks throttled, resting 45s
+[17:32:28] round 2 asyncio-single-loop                               148 req/s  p50 457.67 ms  p99 474.24 ms  p99.9 475.55 ms  shed 0  err 0  (cpu x0.97)
+[17:32:46]   calibration x1.12 slower than baseline: CPU looks throttled, resting 45s
+[17:33:46] round 2 prefork-processes(4)                              540 req/s  p50 112.86 ms  p99 263.2 ms  p99.9 280.07 ms  shed 0  err 0  (cpu x1.01)
+  spa-mc: 4 of 4 workers active at the end
+[17:34:17] round 2 spa-mc(4)                                         490 req/s  p50 129.81 ms  p99 185.98 ms  p99.9 207.46 ms  shed 0  err 0  (cpu x1.09)
+[17:34:35]   calibration x1.24 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[17:35:35] round 2 spa-mc(4)-vegas                                   535 req/s  p50 119.26 ms  p99 168.37 ms  p99.9 189.0 ms  shed 0  err 0  (cpu x0.96)
+[17:35:53]   calibration x1.11 slower than baseline: CPU looks throttled, resting 45s
+[17:36:52] round 2 asyncio+threads(4)-free-threaded                  408 req/s  p50 157.89 ms  p99 181.67 ms  p99.9 188.63 ms  shed 0  err 0  (cpu x1.01)
+[17:37:10]   calibration x1.14 slower than baseline: CPU looks throttled, resting 45s
+[17:38:14] round 2 neighbours:asyncio-single-loop                    121 req/s  p50 555.95 ms  p99 649.69 ms  p99.9 656.75 ms  shed 0  err 0  (cpu x1.00)
+[17:38:49] round 2 neighbours:prefork-processes(4)                   395 req/s  p50 149.0 ms  p99 452.95 ms  p99.9 484.92 ms  shed 0  err 0  (cpu x1.04)
+[17:39:07]   calibration x1.16 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[17:40:13] round 2 neighbours:spa-mc(4)                              371 req/s  p50 175.07 ms  p99 228.04 ms  p99.9 244.98 ms  shed 0  err 0  (cpu x0.97)
+  spa-mc: 4 of 4 workers active at the end
+[17:40:49] round 2 neighbours:spa-mc(4)-vegas                        374 req/s  p50 172.95 ms  p99 230.78 ms  p99.9 283.19 ms  shed 0  err 0  (cpu x0.97)
+[17:41:07]   calibration x1.16 slower than baseline: CPU looks throttled, resting 45s
+[17:42:10] round 2 neighbours:asyncio+threads(4)-free-threaded       291 req/s  p50 224.43 ms  p99 249.28 ms  p99.9 254.04 ms  shed 0  err 0  (cpu x0.98)
+[17:42:28]   calibration x1.11 slower than baseline: CPU looks throttled, resting 45s
+[17:43:27] round 3 asyncio-single-loop                               146 req/s  p50 463.57 ms  p99 476.39 ms  p99.9 478.94 ms  shed 0  err 0  (cpu x0.99)
+[17:43:57] round 3 prefork-processes(4)                              533 req/s  p50 112.53 ms  p99 287.35 ms  p99.9 301.09 ms  shed 0  err 0  (cpu x0.98)
+[17:44:15]   calibration x1.11 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[17:45:16] round 3 spa-mc(4)                                         524 req/s  p50 121.02 ms  p99 175.04 ms  p99.9 207.41 ms  shed 0  err 0  (cpu x0.98)
+[17:45:34]   calibration x1.20 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[17:46:34] round 3 spa-mc(4)-vegas                                   545 req/s  p50 116.74 ms  p99 168.62 ms  p99.9 189.15 ms  shed 0  err 0  (cpu x0.96)
+[17:46:52]   calibration x1.10 slower than baseline: CPU looks throttled, resting 45s
+[17:47:51] round 3 asyncio+threads(4)-free-threaded                  400 req/s  p50 159.97 ms  p99 202.73 ms  p99.9 211.25 ms  shed 0  err 0  (cpu x1.04)
+[17:48:09]   calibration x1.12 slower than baseline: CPU looks throttled, resting 45s
+[17:49:13] round 3 neighbours:asyncio-single-loop                    110 req/s  p50 628.13 ms  p99 680.64 ms  p99.9 689.03 ms  shed 0  err 0  (cpu x0.99)
+[17:49:48] round 3 neighbours:prefork-processes(4)                   394 req/s  p50 151.6 ms  p99 403.62 ms  p99.9 416.77 ms  shed 0  err 0  (cpu x1.01)
+  spa-mc: 4 of 4 workers active at the end
+[17:50:24] round 3 neighbours:spa-mc(4)                              354 req/s  p50 182.68 ms  p99 245.74 ms  p99.9 266.41 ms  shed 0  err 0  (cpu x1.08)
+[17:50:42]   calibration x1.13 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[17:51:47] round 3 neighbours:spa-mc(4)-vegas                        380 req/s  p50 169.64 ms  p99 232.63 ms  p99.9 280.88 ms  shed 0  err 0  (cpu x0.95)
+[17:52:05]   calibration x1.11 slower than baseline: CPU looks throttled, resting 45s
+[17:53:09] round 3 neighbours:asyncio+threads(4)-free-threaded       291 req/s  p50 225.7 ms  p99 252.66 ms  p99.9 256.05 ms  shed 0  err 0  (cpu x1.00)
+[17:53:24] wrote results\windows-i7-1360p-cpu-loop.json
+
+| scenario | req/s | p50 ms | p99 ms | p99.9 ms | shed | errors | cpu factor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| asyncio-single-loop | 146 | 463.57 | 476.39 | 478.94 | 0 | 0 | 0.991 |
+| prefork-processes(4) | 536 | 113.15 | 290.73 | 309.53 | 0 | 0 | 1.062 |
+| spa-mc(4) | 524 | 121.02 | 175.04 | 207.41 | 0 | 0 | 0.983 |
+| spa-mc(4)-vegas | 535 | 119.26 | 168.37 | 189.0 | 0 | 0 | 0.962 |
+| asyncio+threads(4)-free-threaded | 404 | 158.3 | 186.24 | 190.41 | 0 | 0 | 0.983 |
+| neighbours:asyncio-single-loop | 110 | 595.52 | 763.25 | 767.11 | 0 | 0 | 1.063 |
+| neighbours:prefork-processes(4) | 394 | 151.6 | 403.62 | 416.77 | 0 | 0 | 1.006 |
+| neighbours:spa-mc(4) | 368 | 177.5 | 236.39 | 256.06 | 0 | 0 | 1.093 |
+| neighbours:spa-mc(4)-vegas | 374 | 172.95 | 230.78 | 283.19 | 0 | 0 | 0.971 |
+| neighbours:asyncio+threads(4)-free-threaded | 291 | 225.7 | 252.66 | 256.05 | 0 | 0 | 1.004 |

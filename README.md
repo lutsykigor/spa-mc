@@ -61,8 +61,9 @@ For lower-level control, `spa_mc.Engine` is the class `start_server` is built on
 - **Zero-serialisation hand-off.** Interpreters share the process FD table: the router detaches an accepted socket and
   puts only the integer on the worker's cross-interpreter queue, rings a one-byte doorbell, and the worker adopts it with
   `loop.connect_accepted_socket`. Same path on Linux, macOS and Windows.
-- **Adaptive concurrency per core, no rejected work.** Each core runs only as many requests at once as gives it peak
-  throughput; a Netflix-style TCP-Vegas limit keeps finding that number. Requests beyond it wait in one FIFO queue in
+- **Adaptive concurrency per core, no rejected work.** Each core runs only as many requests at once as keep it busy
+  with a request or two waiting; the limit is read from the event loop itself (how busy the core is, how late its timers
+  fire) and keeps finding that number. Requests beyond it wait in one FIFO queue in
   the router and go to whichever worker frees a slot first (a worker signals the router the moment it does), so no
   request waits behind a core that has slowed down. If that queue grows very long, the router stops accepting and new
   clients wait in the kernel's accept queue: slower, never refused.
@@ -109,9 +110,10 @@ If requests arrive faster than all cores can finish them *for a sustained period
 no design can finish more work than the hardware does. Bursts and short stalls are absorbed with no errors.
 
 The adaptive limit keeps few requests on each worker when they only queue behind each other there (CPU-bound
-handlers settle at about 3), so the excess waits in the shared queue, where any worker can take it; for handlers that
-mostly wait on I/O it grows as far as response times stay flat. Its targets are `LimiterConfig(alpha=1, beta=2)`;
-Netflix's original `alpha=3, beta=6` keeps more queued on each worker.
+handlers settle at 2–3), so the excess waits in the shared queue, where any worker can take it; for handlers that
+also wait on I/O it grows until the core is busy (dozens per worker). The earlier Netflix-style Vegas limit, which reads
+queueing from response times, remains available as `LimiterConfig(algorithm='vegas')`; on handlers that wait on I/O it
+read that wait's jitter as queueing and cost 13–20% throughput.
 
 ## Results
 
@@ -209,7 +211,7 @@ src/spa_mc/server.py      start_server and Server: the asyncio-style front door
 src/spa_mc/engine.py      main interpreter: workers lifecycle, acceptor, router
 src/spa_mc/handlers.py    turns a handler function into a name each worker can import (including from __main__)
 src/spa_mc/worker.py      inside each subinterpreter: loop, concurrency limit, wait queue, watchdog, telemetry
-src/spa_mc/limiter.py     VegasLimiter (pure, reusable in any asyncio app)
+src/spa_mc/limiter.py     LoopLimiter and VegasLimiter (pure, reusable in any asyncio app)
 src/spa_mc/telemetry.py   shared per-worker records, CRC-checked
 src/spa_mc/topology.py    CPU budget (affinity, physical cores, container CPU limit) and per-thread pinning
 src/spa_mc/autoscale.py   decides how many workers take traffic (budget changes, optional steal parking)

@@ -1,0 +1,54 @@
+[14:23:05] calibration baseline 405.2 ms; 8 scenarios x 3 rounds
+[14:23:18] round 1 prefork-processes(4)                             2486 req/s  p50 24.47 ms  p99 50.36 ms  p99.9 81.44 ms  shed 0  err 0  (cpu x0.89)
+  spa-mc: 4 of 4 workers active at the end
+[14:23:46] round 1 spa-mc(4)                                        1872 req/s  p50 33.9 ms  p99 46.6 ms  p99.9 62.66 ms  shed 0  err 0  (cpu x0.93)
+  spa-mc: 4 of 4 workers active at the end
+[14:24:14] round 1 spa-mc(4)-reuseport                              1805 req/s  p50 26.7 ms  p99 101.91 ms  p99.9 111.91 ms  shed 0  err 0  (cpu x0.86)
+[14:24:43] round 1 asyncio+threads(4)-free-threaded                 2714 req/s  p50 23.08 ms  p99 32.71 ms  p99.9 51.33 ms  shed 0  err 0  (cpu x0.86)
+[14:25:12] round 1 neighbours:prefork-processes(4)                  1854 req/s  p50 33.36 ms  p99 69.23 ms  p99.9 91.39 ms  shed 0  err 0  (cpu x0.90)
+  spa-mc: 4 of 4 workers active at the end
+[14:25:43] round 1 neighbours:spa-mc(4)                             1338 req/s  p50 46.78 ms  p99 69.16 ms  p99.9 93.08 ms  shed 0  err 0  (cpu x0.87)
+  spa-mc: 4 of 4 workers active at the end
+[14:26:14] round 1 neighbours:spa-mc(4)-reuseport                   1312 req/s  p50 36.4 ms  p99 128.81 ms  p99.9 144.45 ms  shed 0  err 0  (cpu x0.85)
+[14:26:43] round 1 neighbours:asyncio+threads(4)-free-threaded      2047 req/s  p50 30.0 ms  p99 48.1 ms  p99.9 63.33 ms  shed 0  err 0  (cpu x0.85)
+[14:27:01]   calibration x1.11 slower than baseline: CPU looks throttled, resting 45s
+[14:27:58] round 2 prefork-processes(4)                             2601 req/s  p50 23.87 ms  p99 44.6 ms  p99.9 50.95 ms  shed 0  err 0  (cpu x0.88)
+  spa-mc: 4 of 4 workers active at the end
+[14:28:27] round 2 spa-mc(4)                                        1954 req/s  p50 32.53 ms  p99 43.32 ms  p99.9 63.72 ms  shed 0  err 0  (cpu x0.99)
+  spa-mc: 4 of 4 workers active at the end
+[14:28:56] round 2 spa-mc(4)-reuseport                              1807 req/s  p50 28.86 ms  p99 92.55 ms  p99.9 111.58 ms  shed 0  err 0  (cpu x0.84)
+[14:29:22] round 2 asyncio+threads(4)-free-threaded                 2646 req/s  p50 23.57 ms  p99 35.46 ms  p99.9 50.58 ms  shed 0  err 0  (cpu x0.84)
+[14:29:40]   calibration x1.10 slower than baseline: CPU looks throttled, resting 45s
+[14:30:28]   calibration x1.19 slower than baseline: CPU looks throttled, resting 45s
+[14:31:27] round 2 neighbours:prefork-processes(4)                  1888 req/s  p50 33.02 ms  p99 61.39 ms  p99.9 87.85 ms  shed 0  err 0  (cpu x1.09)
+  spa-mc: 4 of 4 workers active at the end
+[14:31:57] round 2 neighbours:spa-mc(4)                             1356 req/s  p50 45.69 ms  p99 72.9 ms  p99.9 103.34 ms  shed 0  err 0  (cpu x0.84)
+  spa-mc: 4 of 4 workers active at the end
+[14:32:28] round 2 neighbours:spa-mc(4)-reuseport                   1331 req/s  p50 35.03 ms  p99 133.81 ms  p99.9 151.51 ms  shed 0  err 0  (cpu x0.84)
+[14:32:45]   calibration x1.14 slower than baseline: CPU looks throttled, resting 45s
+[14:33:45] round 2 neighbours:asyncio+threads(4)-free-threaded      1953 req/s  p50 31.35 ms  p99 54.95 ms  p99.9 78.56 ms  shed 0  err 0  (cpu x0.87)
+[14:34:11] round 3 prefork-processes(4)                             2655 req/s  p50 23.3 ms  p99 43.12 ms  p99.9 50.29 ms  shed 0  err 0  (cpu x0.83)
+  spa-mc: 4 of 4 workers active at the end
+[14:34:40] round 3 spa-mc(4)                                        1937 req/s  p50 32.71 ms  p99 45.27 ms  p99.9 61.41 ms  shed 0  err 0  (cpu x0.85)
+[14:34:57]   calibration x1.18 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[14:35:56] round 3 spa-mc(4)-reuseport                              1806 req/s  p50 31.91 ms  p99 89.18 ms  p99.9 100.05 ms  shed 0  err 0  (cpu x0.98)
+[14:36:23] round 3 asyncio+threads(4)-free-threaded                 2592 req/s  p50 23.7 ms  p99 37.7 ms  p99.9 50.65 ms  shed 0  err 0  (cpu x0.98)
+[14:36:52] round 3 neighbours:prefork-processes(4)                  1838 req/s  p50 33.89 ms  p99 66.48 ms  p99.9 74.89 ms  shed 0  err 0  (cpu x0.83)
+  spa-mc: 4 of 4 workers active at the end
+[14:37:23] round 3 neighbours:spa-mc(4)                             1357 req/s  p50 45.91 ms  p99 70.27 ms  p99.9 97.64 ms  shed 0  err 0  (cpu x0.87)
+  spa-mc: 4 of 4 workers active at the end
+[14:37:53] round 3 neighbours:spa-mc(4)-reuseport                   1312 req/s  p50 32.81 ms  p99 141.1 ms  p99.9 158.24 ms  shed 0  err 0  (cpu x1.00)
+[14:38:23] round 3 neighbours:asyncio+threads(4)-free-threaded      2028 req/s  p50 29.82 ms  p99 51.4 ms  p99.9 72.66 ms  shed 0  err 0  (cpu x0.82)
+[14:38:38] wrote results/linux-docker-i7-1360p-api-reuseport.json
+
+| scenario | req/s | p50 ms | p99 ms | p99.9 ms | shed | errors | cpu factor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| prefork-processes(4) | 2601 | 23.87 | 44.6 | 50.95 | 0 | 0 | 0.884 |
+| spa-mc(4) | 1937 | 32.71 | 45.27 | 61.41 | 0 | 0 | 0.847 |
+| spa-mc(4)-reuseport | 1806 | 31.91 | 89.18 | 100.05 | 0 | 0 | 0.977 |
+| asyncio+threads(4)-free-threaded | 2646 | 23.57 | 35.46 | 50.58 | 0 | 0 | 0.842 |
+| neighbours:prefork-processes(4) | 1854 | 33.36 | 69.23 | 91.39 | 0 | 0 | 0.895 |
+| neighbours:spa-mc(4) | 1356 | 45.69 | 72.9 | 103.34 | 0 | 0 | 0.845 |
+| neighbours:spa-mc(4)-reuseport | 1312 | 36.4 | 128.81 | 144.45 | 0 | 0 | 0.849 |
+| neighbours:asyncio+threads(4)-free-threaded | 2028 | 29.82 | 51.4 | 72.66 | 0 | 0 | 0.818 |
