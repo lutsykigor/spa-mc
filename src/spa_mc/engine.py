@@ -64,7 +64,7 @@ class Engine:
         routing: Routing = 'least_loaded',
         limiter: LimiterConfig | None = LimiterConfig(),
         overload: Overload = 'queue',
-        worker_queue: int = 0,
+        worker_queue: int = 1,
         max_queue_wait: float | None = None,
         shed_response: bytes = b'',
         on_start: str | Callable | None = None,

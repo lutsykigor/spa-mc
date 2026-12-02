@@ -101,23 +101,17 @@ reads about 0.5 ([probe](bench/probes/steal_signal.py)).
 | setting | default | effect |
 |---|---|---|
 | `overload` | `'queue'` | `'queue'`: excess requests wait (one FIFO in the router, then in the kernel accept queue). `'shed'`: excess requests get `shed_response` and are closed at once |
-| `worker_queue` | `0` | how many connections each worker may hold beyond its concurrency limit, ready for when a slot frees |
+| `worker_queue` | `1` | how many connections each worker may hold beyond its concurrency limit, ready for when a slot frees |
 | `max_queue_wait` | `None` | optional: a connection that has waited this long gets `shed_response` (for services where a fast "busy" beats a slow answer) |
 | `request_timeout` | `None` | optional: cancel a handler that runs this long; counted by the limiter as a drop |
 
 If requests arrive faster than all cores can finish them *for a sustained period*, waiting time grows without bound;
 no design can finish more work than the hardware does. Bursts and short stalls are absorbed with no errors.
 
-For CPU-bound handlers, a small fixed limit keeps requests in the shared queue rather than on a worker, which cuts tail
-latency when other processes compete for the CPU (on Windows: p99 106 ms against 165 ms with the default limit, at the
-same throughput; with no competition, p99 −20% at 3–4% less throughput):
-
-```python
-spa_mc.Engine(handler, limiter=spa_mc.LimiterConfig(initial_limit=4, max_limit=4), worker_queue=1)
-```
-
-Do not use a small limit for handlers that mostly wait on I/O; they need many requests in flight per worker.
-The adaptive limit does not yet settle this low on its own for CPU-bound work.
+The adaptive limit keeps few requests on each worker when they only queue behind each other there (CPU-bound
+handlers settle at about 3), so the excess waits in the shared queue, where any worker can take it; for handlers that
+mostly wait on I/O it grows as far as response times stay flat. Its targets are `LimiterConfig(alpha=1, beta=2)`;
+Netflix's original `alpha=3, beta=6` keeps more queued on each worker.
 
 ## Results
 

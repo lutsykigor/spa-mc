@@ -119,10 +119,13 @@ def build_scenarios(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
         # Each with no interference, the stall and competing processes.
         variants = [
             ('prefork-processes', [py, server, 'prefork', n]),
-            ('spa-mc-limit100', [py, server, 'spa-mc', n]),
-            ('spa-mc-fixed4', [py, server, 'spa-mc', n, '--max-limit', '4']),
-            ('spa-mc-fixed4-ahead1', [py, server, 'spa-mc', n, '--max-limit', '4', '--worker-queue', '1']),
-            ('spa-mc-fixed4-ahead2', [py, server, 'spa-mc', n, '--max-limit', '4', '--worker-queue', '2']),
+            (
+                'spa-mc-limit100',
+                [py, server, 'spa-mc', n, '--initial-limit', '100', '--vegas', '3,6', '--worker-queue', '0'],
+            ),
+            ('spa-mc-fixed4-ahead1', [py, server, 'spa-mc', n, '--max-limit', '4']),
+            ('spa-mc-vegas3,6-ahead1', [py, server, 'spa-mc', n, '--vegas', '3,6']),
+            ('spa-mc-vegas1,2-ahead1', [py, server, 'spa-mc', n]),  # the defaults
         ]
         for prefix, extra in (('', []), ('noisy:', ['--noisy']), ('neighbours:', [])):
             scenarios += [(f'{prefix}{name}({n})', [*cmd, *extra]) for name, cmd in variants]

@@ -9,7 +9,8 @@ NOLOAD = 0.001
 
 
 def limiter_at(limit: int, **overrides) -> VegasLimiter:
-    config = LimiterConfig(initial_limit=limit, min_limit=2, max_limit=1000, **overrides)
+    # Netflix's queue targets, so the expected steps below are the published VegasLimit ones.
+    config = LimiterConfig(initial_limit=limit, min_limit=2, max_limit=1000, alpha=3, beta=6, **overrides)
     limiter = VegasLimiter(config)
     limiter.rtt_noload = NOLOAD
     return limiter
@@ -101,6 +102,34 @@ def test_light_jittery_traffic_keeps_the_limit_stable():
         assert limiter.try_acquire()
         limiter.release(NOLOAD * rng.uniform(1.0, 1.5))
     assert limiter.limit == 50
+
+
+def test_the_default_targets_settle_a_saturated_cpu_bound_worker_at_a_small_limit():
+    """CPU-bound requests on a full worker: each waits behind 0..limit-1 others, then runs for NOLOAD.
+
+    Queueing only adds latency there, so the limit should stay small, and periodic re-baselining must not mistake a
+    queued request for the no-load RTT.
+    """
+    limiter = VegasLimiter(LimiterConfig(initial_limit=100))
+    limiter.rtt_noload = NOLOAD
+    rng = random.Random(1)
+    limits = []
+    for _ in range(3000):
+        limit = limiter.effective_limit
+        sample(limiter, NOLOAD * (1 + rng.randrange(limit)), in_flight=limit)
+        limits.append(limiter.effective_limit)
+    recent = limits[-1000:]
+    assert sum(2 <= limit <= 4 for limit in recent) >= 0.9 * len(recent)
+    assert max(recent) <= 10
+    assert limiter.rtt_noload == pytest.approx(NOLOAD)
+
+
+def test_the_default_targets_still_grow_the_limit_when_requests_do_not_queue():
+    limiter = VegasLimiter(LimiterConfig())
+    limiter.rtt_noload = NOLOAD
+    for _ in range(200):
+        sample(limiter, NOLOAD, in_flight=limiter.effective_limit)
+    assert limiter.effective_limit > 100
 
 
 def test_probe_rebaselines_after_a_permanent_workload_shift():

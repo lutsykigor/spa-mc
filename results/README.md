@@ -199,6 +199,46 @@ Log and JSON: [windows-i7-1360p-dispatch-ahead.log](windows-i7-1360p-dispatch-ah
 including the adaptive limit: [windows-i7-1360p-dispatch.log](windows-i7-1360p-dispatch.log),
 [windows-i7-1360p-dispatch.json](windows-i7-1360p-dispatch.json).
 
+### Windows, adaptive limit that settles low
+
+The adaptive limit used to climb under CPU-bound load, for two reasons. Each request's RTT depends on where it landed
+in the loop's queue, and a few fast samples raised the limit by 6 while a slow one lowered it by 1, so it swung between
+5 and 34. And the periodic re-baseline took the next sample as the no-load RTT; under steady load that one is usually
+queued, which made queueing look free. The limiter now estimates queueing from the smoothed RTT, re-baselines from the
+fastest sample of the last window, and its queue targets default to 1–2 requests per worker (Netflix's are 3–6), with
+one connection sent ahead to each worker (`worker_queue=1`). Same suite and conditions as above; "limit 100" is the
+previous default.
+
+| scenario | req/s | p99 ms by round |
+|---|---:|---|
+| pre-fork | 1076 | 140 / 156 / 138 |
+| spa-mc, limit 100 (previous default) | **1095** | 100 / 98 / 96 |
+| spa-mc, fixed limit 4 | 1012 | 84 / 80 / 84 |
+| spa-mc, adaptive, targets 3–6 | 1047 | 93 / 82 / 95 |
+| **spa-mc, adaptive, targets 1–2 (new default)** | 1060 | **75 / 70 / 79** |
+| stall: pre-fork | **1056** | 146 / 144 / 159 |
+| stall: spa-mc, limit 100 | 1022 | 124 / 124 / 149 |
+| stall: spa-mc, fixed limit 4 | 984 | 125 / 123 / 126 |
+| stall: spa-mc, adaptive 3–6 | 1009 | 120 / 117 / 119 |
+| stall: spa-mc, adaptive 1–2 | 1002 | 124 / 123 / 130 |
+| neighbours: pre-fork | **751** | 200 / 182 / 218 |
+| neighbours: spa-mc, limit 100 | 746 | 168 / 153 / 170 |
+| neighbours: spa-mc, fixed limit 4 | 697 | 110 / 114 / 109 |
+| neighbours: spa-mc, adaptive 3–6 | 687 | 129 / 125 / 115 |
+| neighbours: spa-mc, adaptive 1–2 | 695 | **109 / 112 / 109** |
+
+- The new default matches or beats the hand-set limit of 4 without being told the workload. Against the previous
+  default: p99 −25% with no interference (75 against 98 ms) at 3% less throughput, and −33% under competing processes
+  (109 against 165 ms) at 7% less throughput.
+- Against pre-fork: with no interference, p99 −46% at 1.5% less throughput; under competing processes, p99 −45%
+  (109 against 200 ms) at 7% less throughput; under the stall, p99 −15%.
+- An earlier run of this suite, before the re-baseline fix, gave the same picture (new default p99 75–80 ms quiet,
+  107–109 ms under neighbours, throughput −3–4% against the previous default).
+- For a handler that mostly waits (20 ms per request), the same defaults grow the limit to dozens per worker.
+
+Log and JSON: [windows-i7-1360p-adaptive.log](windows-i7-1360p-adaptive.log),
+[windows-i7-1360p-adaptive.json](windows-i7-1360p-adaptive.json).
+
 ### Reproducing on a cooled machine
 
 ```bash

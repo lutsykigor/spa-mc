@@ -5,14 +5,18 @@ usable from any asyncio application, not only inside a spa-mc worker.
 
 The steady-state rule follows Netflix concurrency-limits `VegasLimit`:
 
-    queue = ceil(limit * (1 - rtt_noload / rtt))
+    queue = ceil(limit * (1 - rtt_noload / rtt_smoothed))
     app-limited (in_flight * 2 < limit) -> no change
     queue <= threshold                  -> limit + beta
     queue <  alpha                      -> limit + threshold
     queue >  beta                       -> limit - threshold
     otherwise (alpha <= queue <= beta)  -> hold
 
-with threshold = log10(limit), alpha = 3 * log10(limit), beta = 6 * log10(limit).
+with threshold = log10(limit), alpha = a * log10(limit), beta = b * log10(limit), log10 floored at 1.
+Netflix uses a = 3, b = 6; spa-mc defaults to 1 and 2 (`LimiterConfig.alpha`, `.beta`), because requests beyond the
+limit wait in the router's shared queue, where any worker can take them, rather than inside one worker.
+The queue is estimated from the smoothed RTT: one request's RTT depends on where it landed in the loop's queue, and
+judging each alone lets a few lucky fast samples ratchet the limit up.
 Hard signals (drop, timeout, event-loop stall) apply a multiplicative decrease.
 """
 
@@ -24,13 +28,16 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True, slots=True)
 class LimiterConfig:
-    initial_limit: int = 100
+    initial_limit: int = 8
     min_limit: int = 2
     max_limit: int = 1000
     backoff_ratio: float = 0.9
     timeout: float | None = None
     smoothing: float = 1.0
     probe_multiplier: int = 30
+    # How many requests may queue inside one worker (times log10 of the limit) before the limit stops growing / shrinks.
+    alpha: float = 1.0
+    beta: float = 2.0
 
 
 @dataclass(slots=True)
@@ -45,6 +52,7 @@ class VegasLimiter:
     drops: int = 0
     stalls: int = 0
     _samples_since_probe: int = 0
+    _window_min: float = math.inf
 
     def __post_init__(self) -> None:
         self.limit = float(self.config.initial_limit)
@@ -88,10 +96,14 @@ class VegasLimiter:
     def _observe_rtt(self, rtt: float) -> None:
         self.rtt_short = rtt if self.rtt_short == 0.0 else 0.3 * rtt + 0.7 * self.rtt_short
         self._samples_since_probe += 1
-        # Periodically forget the minimum so a permanently slower workload re-baselines.
+        self._window_min = min(self._window_min, rtt)
+        # Periodically forget the minimum so a permanently slower workload re-baselines. The new baseline is the
+        # fastest sample of the window just ended, not the sample that happens to arrive now: under steady load that
+        # one is usually queued, and taking it as the no-load RTT makes queueing look free and the limit climb.
         if self._samples_since_probe >= self.config.probe_multiplier * max(1, self.effective_limit):
             self._samples_since_probe = 0
-            self.rtt_noload = rtt
+            self.rtt_noload = self._window_min
+            self._window_min = math.inf
         elif rtt < self.rtt_noload:
             self.rtt_noload = rtt
 
@@ -100,8 +112,8 @@ class VegasLimiter:
         if in_flight * 2 < limit:
             return
         log_l = max(1.0, math.log10(limit))
-        threshold, alpha, beta = log_l, 3 * log_l, 6 * log_l
-        queue = math.ceil(limit * (1 - self.rtt_noload / rtt))
+        threshold, alpha, beta = log_l, self.config.alpha * log_l, self.config.beta * log_l
+        queue = math.ceil(limit * (1 - self.rtt_noload / self.rtt_short))
         if queue <= threshold:
             target = limit + beta
         elif queue < alpha:

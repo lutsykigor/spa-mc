@@ -29,3 +29,12 @@ def stall_worker_zero(ctx) -> None:
         loop.call_later(0.25, steal)
 
     loop.call_later(0.25, steal)
+
+
+async def handle_io(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """A request that mostly waits (as on a database): read `n`, wait 20 ms, burn n // 10 iterations, reply."""
+    n = int(await reader.readline())
+    await asyncio.sleep(0.02)
+    writer.write(f'{work(n // 10)}\n'.encode())
+    await writer.drain()
+    writer.close()

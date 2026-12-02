@@ -75,6 +75,12 @@ the multiplicative decrease. Without this distinction a merely busy worker looks
 (drop, request timeout, loop stall). It caps how many requests a core runs *at once*, the point past which more
 concurrency only adds contention; it does not cap how many it accepts. The RTT sample is the handler's duration,
 excluding time spent waiting, so queueing does not distort it.
+Three departures, all measured: the queue estimate uses the smoothed RTT, because one request's RTT depends on where it
+landed in the loop's queue and judging each alone let a few fast samples ratchet the limit from 5 up to 34; the
+periodic re-baseline of the no-load RTT takes the fastest sample of the window just ended, not the next sample, which
+under steady load is usually a queued one; and the queue targets default to 1–2 requests per worker instead of
+Netflix's 3–6, since the excess now waits in the router's shared queue. CPU-bound handlers then settle at a limit of
+2–4, and I/O-bound ones still grow to dozens.
 
 **Overload queues by default, in one queue.** A connection that arrives when every worker is full waits in a FIFO in
 the router and goes to whichever worker frees a slot first, so it never sits behind a worker that has slowed down
@@ -84,8 +90,9 @@ hands out the next connection at once; it also re-checks every 5 ms, for capacit
 finishing (a frozen worker recovering, a parked one returning). Past 4096 waiting connections the router stops calling
 `accept()`, so further clients wait in the kernel's accept queue and see latency, not an error.
 `router_stats().queued` is the current queue length and `router_stats().paused_ms` how long connections have waited for
-a free worker in total. `worker_queue` (default 0) lets each worker also hold that many connections beyond its limit, so
-it has the next one ready while a slot is freeing; with a small limit that recovers throughput (see results). Rejection is opt-in: `overload='shed'` replies `shed_response`
+a free worker in total. `worker_queue` (default 1) lets each worker also hold that many connections beyond its limit, so
+it has the next one ready while a slot is freeing; with a small limit that recovers throughput (see results).
+Rejection is opt-in: `overload='shed'` replies `shed_response`
 to anything over the limit, and `max_queue_wait` sheds only connections that have waited too long.
 On `stop()`, queued connections are still served within `shutdown_grace`.
 
