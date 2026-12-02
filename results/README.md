@@ -114,7 +114,7 @@ errors and nothing shed.
   between rounds.
 - spa-mc served 31% more requests than free-threaded threads with a lower median; free-threaded had the lowest p99.
 - Under the noisy neighbour, load-aware routing plus the valve cut p99 by 65% and served 20% more requests, but that
-  is against spa-mc's own round-robin; pre-fork given the same stall does as well (see below).
+  is against spa-mc's own round-robin; against pre-fork given the same stall, p99 is about 25% lower (see below).
 - The calibration baseline came out slow (218.5 ms), so every per-scenario check reads 0.69–0.86 rather than ~1.0.
   All scenarios share that reference, so the comparison holds.
 
@@ -135,30 +135,34 @@ Two kinds of interference, now applied to pre-fork as well as spa-mc:
 - **neighbours**: 16 competing processes, each busy and idle in turn for random periods averaging 80 ms
   (`--suite neighbours`, `--burst-ms`), like other tenants on a shared machine.
 
-| scenario | req/s | p50 ms | p99 ms |
-|---|---:|---:|---:|
-| pre-fork, no interference | **881** | 69 | 156 |
-| spa-mc, no interference | 824 | 75 | 152 |
-| free-threaded, no interference | 680 | 95 | **116** |
-| stall: pre-fork | **840** | 71 | **180** |
-| stall: spa-mc least-loaded + valve | 766 | 83 | 182 |
-| stall: spa-mc round-robin, no valve | 746 | 25 | 384 |
-| neighbours: pre-fork | 703 | 84 | 220 |
-| neighbours: spa-mc round-robin, no valve | 706 | 85 | **166** |
-| neighbours: spa-mc least-loaded + valve | 699 | 90 | 177 |
-| neighbours: free-threaded | 530 | 122 | 136 |
+| scenario | req/s | p50 ms | p99 ms | p99 by round |
+|---|---:|---:|---:|---|
+| pre-fork, no interference | **1110** | 55 | 141 | 128 / 141 / 137 |
+| spa-mc, no interference | 1073 | 58 | **104** | 104 / 110 / 99 |
+| free-threaded, no interference | 781 | 82 | **99** | 99 / 97 / 85 |
+| stall: pre-fork | **1050** | 58 | 162 | 162 / 156 / 154 |
+| stall: spa-mc least-loaded + valve | 1033 | 64 | **121** | 121 / 135 / 121 |
+| stall: spa-mc round-robin, no valve | 876 | 17 | 308 | 305 / 368 / 308 |
+| neighbours: pre-fork | **775** | 76 | 194 | 173 / 199 / 194 |
+| neighbours: spa-mc round-robin, no valve | 748 | 79 | 183 | 156 / 183 / 185 |
+| neighbours: spa-mc least-loaded + valve | 746 | 84 | **180** | 165 / 189 / 180 |
+| neighbours: free-threaded | 551 | 117 | 140 | 130 / 144 / 140 |
 
-- **Neighbours**: equal throughput, and spa-mc's p99 was lower than pre-fork's in all three rounds (148–190 ms against
-  191–220 ms), with either routing policy. The gain comes from the central acceptor handing each connection to a worker
-  as it arrives: a pre-fork process takes a batch of waiting connections per wake-up, and when the OS preempts it for a
-  neighbour the whole batch waits.
-- **Stall**: pre-fork needs no help, because a frozen process simply stops accepting. spa-mc's load-aware routing only
-  brings it level with pre-fork; the large p99 cut quoted above is against spa-mc's own round-robin.
-- **No interference**: pre-fork has 6–7% more throughput, the cost of spa-mc's acceptor-to-worker handoff.
-- Free-threaded threads have the lowest p99 throughout, at about 25% less throughput.
+spa-mc's p99 was lower than pre-fork's in every round of every comparison, at 2–4% less throughput:
 
-This session ran slower overall than the previous one (other load on the machine), so compare rows within the table,
-not with the table above. Log and JSON: [windows-i7-1360p-neighbours.log](windows-i7-1360p-neighbours.log),
+- **No interference**: 26% lower p99 (104 against 141 ms), 3% less throughput.
+- **Stall**: 25% lower p99 (121 against 162 ms), 2% less throughput. A frozen pre-fork process stops accepting new
+  connections, but the ones it already took wait for it; spa-mc's load-aware routing steers around the stalled worker.
+  Round-robin without the valve is far worse than either.
+- **Neighbours**: 7% lower p99 (180 against 194 ms), 4% less throughput, with either routing policy. Real contention
+  slows all processes alike, so there is less to steer around.
+- The throughput gap is the cost of spa-mc's acceptor-to-worker handoff; the p99 gain comes from that same acceptor
+  handing out one connection at a time, where a pre-fork process takes a batch of waiting connections per wake-up.
+- Free-threaded threads have the lowest p99 without interference and under neighbours, at 25–30% less throughput.
+
+An earlier run of this suite, with a video playing in the background, gave noisier and less consistent numbers
+(spa-mc and pre-fork level under the stall, spa-mc 15–25% lower p99 under neighbours); the run above was taken on an
+otherwise idle machine. Log and JSON: [windows-i7-1360p-neighbours.log](windows-i7-1360p-neighbours.log),
 [windows-i7-1360p-neighbours.json](windows-i7-1360p-neighbours.json).
 
 ### Reproducing on a cooled machine
