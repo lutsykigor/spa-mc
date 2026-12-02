@@ -13,12 +13,34 @@ WINDOWS_GROUP_SIZE = 64
 
 
 def available_cpus() -> list[int]:
+    """The logical CPUs this process may run on."""
     if hasattr(os, 'sched_getaffinity'):
         return sorted(os.sched_getaffinity(0))
-    count = os.process_cpu_count() or 1
     if sys.platform == 'win32':
-        count = min(count, WINDOWS_GROUP_SIZE)
-    return list(range(count))
+        # The affinity mask names the CPUs; a count alone would wrongly assume they are 0..n-1.
+        cpus = _windows_process_affinity()
+        if cpus:
+            return cpus
+        return list(range(min(os.process_cpu_count() or 1, WINDOWS_GROUP_SIZE)))
+    return list(range(os.process_cpu_count() or 1))
+
+
+def _windows_process_affinity() -> list[int]:
+    """The CPUs in this process's affinity mask (processor group 0); empty if it cannot be read."""
+    kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+    kernel32.GetProcessAffinityMask.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_size_t),
+        ctypes.POINTER(ctypes.c_size_t),
+    ]
+    kernel32.GetProcessAffinityMask.restype = ctypes.c_int
+    process_mask, system_mask = ctypes.c_size_t(0), ctypes.c_size_t(0)
+    if not kernel32.GetProcessAffinityMask(
+        kernel32.GetCurrentProcess(), ctypes.byref(process_mask), ctypes.byref(system_mask)
+    ):
+        return []
+    return [cpu for cpu in range(WINDOWS_GROUP_SIZE) if process_mask.value >> cpu & 1]
 
 
 def physical_cpus() -> list[int]:

@@ -4,7 +4,7 @@ Prints `READY <port>`, serves until its stdin is closed, then shuts down (works 
 
 usage: server.py MODE WORKERS [--noisy] [--routing R] [--no-limiter] [--park] [--adapt-interval S]
 
-WORKERS is a number, or `auto` for spa-mc.
+WORKERS is a number, `cpu` for os.cpu_count(), or `auto` for spa-mc.
 """
 
 import argparse
@@ -34,8 +34,14 @@ def main() -> None:
     parser.add_argument('--max-limit', type=int, help="fix each worker's concurrency limit at this value")
     parser.add_argument('--initial-limit', type=int, help="starting value of each worker's adaptive limit")
     parser.add_argument('--vegas', help='alpha,beta queue targets of the adaptive limit, e.g. 1,2')
+    parser.add_argument('--affinity', help='restrict the server to these CPUs, as a mask, e.g. 0xf00 (Windows, Linux)')
     args = parser.parse_args()
-    if args.workers != 'auto' or args.mode != 'spa-mc':
+    if args.affinity:
+        restrict_to_cpus(int(args.affinity, 0))
+    if args.workers == 'cpu':
+        # What a pre-fork server sized the usual way starts: one worker per CPU Python reports.
+        args.workers = os.cpu_count()
+    elif args.workers != 'auto' or args.mode != 'spa-mc':
         args.workers = int(args.workers)
     if args.mode == 'prefork':
         prefork(args.workers, args.noisy)
@@ -179,6 +185,20 @@ class _ForkedChild:
 
     def join(self) -> None:
         os.waitpid(self.pid, 0)
+
+
+def restrict_to_cpus(mask: int) -> None:
+    """Like a container CPU set: this process, and the processes and threads it starts, run only on these CPUs."""
+    if hasattr(os, 'sched_setaffinity'):
+        os.sched_setaffinity(0, {cpu for cpu in range(mask.bit_length()) if mask >> cpu & 1})
+        return
+    import ctypes
+
+    kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+    kernel32.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+    if not kernel32.SetProcessAffinityMask(kernel32.GetCurrentProcess(), mask):
+        raise ctypes.WinError(ctypes.get_last_error())
 
 
 def announce(port: int) -> None:

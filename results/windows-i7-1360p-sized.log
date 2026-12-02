@@ -1,0 +1,68 @@
+﻿[14:57:41] calibration baseline 303.6 ms; 8 scenarios x 3 rounds
+[14:58:02] round 1 prefork-processes(cpu_count)                      369 req/s  p50 57.93 ms  p99 1280.47 ms  p99.9 2062.69 ms  shed 0  err 0  (cpu x0.97)
+[14:58:20]   calibration x1.12 slower than baseline: CPU looks throttled, resting 45s
+[14:59:20] round 1 prefork-processes(4)                              371 req/s  p50 156.57 ms  p99 419.89 ms  p99.9 448.14 ms  shed 0  err 0  (cpu x0.97)
+[14:59:38]   calibration x1.20 slower than baseline: CPU looks throttled, resting 45s
+uv :   spa-mc: 16 of 16 workers active at the end
+At line:1 char:302
++ ... tch {} } }; uv run python bench/run_bench.py --suite sized --out resu ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (  spa-mc: 16 of...tive at the end:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[15:00:44] round 1 spa-mc(cpu_count)                                 321 req/s  p50 191.01 ms  p99 510.16 ms  p99.9 681.96 ms  shed 0  err 0  (cpu x0.95)
+  spa-mc: 4 of 4 workers active at the end
+[15:01:15] round 1 spa-mc(auto)                                      344 req/s  p50 189.89 ms  p99 232.14 ms  p99.9 237.8 ms  shed 0  err 0  (cpu x0.97)
+[15:01:33]   calibration x1.15 slower than baseline: CPU looks throttled, resting 45s
+[15:02:43] round 1 neighbours:prefork-processes(cpu_count)           363 req/s  p50 62.68 ms  p99 1476.64 ms  p99.9 2334.71 ms  shed 0  err 0  (cpu x0.96)
+[15:03:18] round 1 neighbours:prefork-processes(4)                   362 req/s  p50 172.27 ms  p99 368.47 ms  p99.9 417.81 ms  shed 0  err 0  (cpu x1.07)
+[15:03:36]   calibration x1.17 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 16 of 16 workers active at the end
+[15:04:47] round 1 neighbours:spa-mc(cpu_count)                      312 req/s  p50 202.96 ms  p99 518.15 ms  p99.9 625.28 ms  shed 0  err 0  (cpu x0.97)
+[15:05:05]   calibration x1.11 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[15:06:11] round 1 neighbours:spa-mc(auto)                           330 req/s  p50 195.9 ms  p99 242.28 ms  p99.9 286.96 ms  shed 0  err 0  (cpu x0.97)
+[15:06:28]   calibration x1.10 slower than baseline: CPU looks throttled, resting 45s
+[15:07:34] round 2 prefork-processes(cpu_count)                      366 req/s  p50 62.28 ms  p99 1424.79 ms  p99.9 1945.75 ms  shed 0  err 0  (cpu x1.08)
+[15:07:52]   calibration x1.16 slower than baseline: CPU looks throttled, resting 45s
+[15:08:52] round 2 prefork-processes(4)                              344 req/s  p50 178.5 ms  p99 410.93 ms  p99.9 436.18 ms  shed 0  err 0  (cpu x0.95)
+[15:09:10]   calibration x1.12 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 16 of 16 workers active at the end
+[15:10:16] round 2 spa-mc(cpu_count)                                 317 req/s  p50 180.29 ms  p99 567.58 ms  p99.9 803.58 ms  shed 0  err 0  (cpu x0.95)
+  spa-mc: 4 of 4 workers active at the end
+[15:10:47] round 2 spa-mc(auto)                                      334 req/s  p50 194.24 ms  p99 234.58 ms  p99.9 240.63 ms  shed 0  err 0  (cpu x1.10)
+[15:11:05]   calibration x1.24 slower than baseline: CPU looks throttled, resting 45s
+[15:12:15] round 2 neighbours:prefork-processes(cpu_count)           364 req/s  p50 64.26 ms  p99 1300.8 ms  p99.9 1585.35 ms  shed 0  err 0  (cpu x0.97)
+[15:12:50] round 2 neighbours:prefork-processes(4)                   367 req/s  p50 164.21 ms  p99 429.71 ms  p99.9 439.88 ms  shed 0  err 0  (cpu x1.08)
+  spa-mc: 16 of 16 workers active at the end
+[15:13:31] round 2 neighbours:spa-mc(cpu_count)                      315 req/s  p50 202.3 ms  p99 504.67 ms  p99.9 590.26 ms  shed 0  err 0  (cpu x1.10)
+  spa-mc: 4 of 4 workers active at the end
+[15:14:07] round 2 neighbours:spa-mc(auto)                           329 req/s  p50 196.81 ms  p99 245.79 ms  p99.9 289.63 ms  shed 0  err 0  (cpu x1.04)
+[15:14:25]   calibration x1.14 slower than baseline: CPU looks throttled, resting 45s
+[15:15:30] round 3 prefork-processes(cpu_count)                      364 req/s  p50 60.02 ms  p99 1210.93 ms  p99.9 1569.14 ms  shed 0  err 0  (cpu x0.96)
+[15:16:00] round 3 prefork-processes(4)                              368 req/s  p50 170.72 ms  p99 401.88 ms  p99.9 437.59 ms  shed 0  err 0  (cpu x1.04)
+  spa-mc: 16 of 16 workers active at the end
+[15:16:36] round 3 spa-mc(cpu_count)                                 318 req/s  p50 203.93 ms  p99 475.96 ms  p99.9 673.98 ms  shed 0  err 0  (cpu x0.98)
+[15:16:54]   calibration x1.15 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 4 of 4 workers active at the end
+[15:17:55] round 3 spa-mc(auto)                                      346 req/s  p50 188.72 ms  p99 231.57 ms  p99.9 234.34 ms  shed 0  err 0  (cpu x0.98)
+[15:18:35] round 3 neighbours:prefork-processes(cpu_count)           360 req/s  p50 70.56 ms  p99 1451.48 ms  p99.9 1801.62 ms  shed 0  err 0  (cpu x0.95)
+[15:18:53]   calibration x1.13 slower than baseline: CPU looks throttled, resting 45s
+[15:19:58] round 3 neighbours:prefork-processes(4)                   365 req/s  p50 155.08 ms  p99 443.75 ms  p99.9 481.38 ms  shed 0  err 0  (cpu x0.95)
+[15:20:16]   calibration x1.14 slower than baseline: CPU looks throttled, resting 45s
+  spa-mc: 16 of 16 workers active at the end
+[15:21:26] round 3 neighbours:spa-mc(cpu_count)                      312 req/s  p50 198.23 ms  p99 501.96 ms  p99.9 741.36 ms  shed 0  err 0  (cpu x0.97)
+  spa-mc: 4 of 4 workers active at the end
+[15:22:02] round 3 neighbours:spa-mc(auto)                           331 req/s  p50 196.63 ms  p99 231.48 ms  p99.9 248.33 ms  shed 0  err 0  (cpu x0.96)
+[15:22:17] wrote results\windows-i7-1360p-sized.json
+
+| scenario | req/s | p50 ms | p99 ms | p99.9 ms | shed | errors | cpu factor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| prefork-processes(cpu_count) | 366 | 62.28 | 1424.79 | 1945.75 | 0 | 0 | 1.084 |
+| prefork-processes(4) | 368 | 170.72 | 401.88 | 437.59 | 0 | 0 | 1.044 |
+| spa-mc(cpu_count) | 318 | 203.93 | 475.96 | 673.98 | 0 | 0 | 0.981 |
+| spa-mc(auto) | 344 | 189.89 | 232.14 | 237.8 | 0 | 0 | 0.97 |
+| neighbours:prefork-processes(cpu_count) | 363 | 62.68 | 1476.64 | 2334.71 | 0 | 0 | 0.962 |
+| neighbours:prefork-processes(4) | 365 | 155.08 | 443.75 | 481.38 | 0 | 0 | 0.946 |
+| neighbours:spa-mc(cpu_count) | 312 | 198.23 | 501.96 | 741.36 | 0 | 0 | 0.971 |
+| neighbours:spa-mc(auto) | 330 | 195.9 | 242.28 | 286.96 | 0 | 0 | 0.968 |

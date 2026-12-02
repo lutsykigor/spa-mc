@@ -239,6 +239,35 @@ previous default.
 Log and JSON: [windows-i7-1360p-adaptive.log](windows-i7-1360p-adaptive.log),
 [windows-i7-1360p-adaptive.json](windows-i7-1360p-adaptive.json).
 
+### Windows, restricted to 4 cores: does sizing pay off?
+
+Every server runs restricted to 4 efficiency cores (CPUs 8–11, `--suite sized`), as in a 4-CPU container, while
+Python still reports 16 CPUs; the clock is capped at about 1.08 GHz with turbo off. A pre-fork server sized the usual
+way starts `os.cpu_count()` = 16 processes; spa-mc `auto` reads the affinity mask and starts 4 workers. Median of 3
+interleaved rounds, 8 s each; no errors and nothing shed.
+
+| scenario | req/s | p50 ms | p99 ms by round |
+|---|---:|---:|---|
+| pre-fork, 16 processes | **366** | **62** | 1280 / 1425 / 1211 |
+| pre-fork, 4 processes | **368** | 171 | 420 / 411 / 402 |
+| spa-mc, 16 workers | 318 | 204 | 510 / 568 / 476 |
+| **spa-mc, auto (4)** | 344 | 190 | **232 / 235 / 232** |
+| neighbours: pre-fork, 16 | 363 | 63 | 1477 / 1301 / 1451 |
+| neighbours: pre-fork, 4 | 365 | 155 | 368 / 430 / 444 |
+| neighbours: spa-mc, 16 | 312 | 198 | 518 / 505 / 502 |
+| **neighbours: spa-mc, auto (4)** | 330 | 196 | **242 / 246 / 231** |
+
+- Oversubscription costs pre-fork no throughput here: CPU-bound processes with a small memory footprint switch every
+  scheduler quantum at little cost. So sizing gives spa-mc no raw-throughput win; it stays 6–9% behind pre-fork,
+  likely because its router thread shares the same 4 cores and every connection is handed over once.
+- It wins the tail: p99 about 235 ms, against 1.2–1.5 s for pre-fork with 16 processes (whose greedy processes hold
+  batches of connections while waiting for a core) and about 410 ms even for pre-fork sized correctly.
+- Sizing matters to spa-mc too: forced to 16 workers, its p99 doubles and throughput drops 8%.
+
+Before this run spa-mc read only the *number* of allowed CPUs on Windows and assumed they were 0..n-1; it now reads
+the affinity mask. Log and JSON: [windows-i7-1360p-sized.log](windows-i7-1360p-sized.log),
+[windows-i7-1360p-sized.json](windows-i7-1360p-sized.json).
+
 ### Reproducing on a cooled machine
 
 ```bash

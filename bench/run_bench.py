@@ -7,7 +7,7 @@ throttled, so the harness rests and re-checks before measuring. Scenarios are in
 several rounds and the median round is reported, so slow drift cannot favour one model.
 Clients back off 5 ms after a shed (BUSY) reply, as a well-behaved client would.
 
-usage: run_bench.py [--suite throughput|noisy|neighbours|dispatch|hog|all] [--rounds 3] [--duration 8]
+usage: run_bench.py [--suite throughput|noisy|neighbours|dispatch|sized|hog|all] [--rounds 3] [--duration 8]
                     [--out results.json]
 """
 
@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    suites = ['throughput', 'noisy', 'neighbours', 'dispatch', 'hog', 'all']
+    suites = ['throughput', 'noisy', 'neighbours', 'dispatch', 'sized', 'hog', 'all']
     parser.add_argument('--suite', choices=suites, default='all')
     parser.add_argument('--workers', type=int, default=4)
     parser.add_argument('--rounds', type=int, default=3)
@@ -47,6 +47,7 @@ def main() -> None:
         default=80.0,
         help='mean busy and idle period of each process in neighbours: scenarios',
     )
+    parser.add_argument('--affinity', default='0xf00', help='CPU mask the servers may use in sized scenarios')
     parser.add_argument('--only', help='run only scenarios whose name contains this text')
     parser.add_argument('--python-ft', help='free-threaded interpreter for the threads-ft scenario')
     parser.add_argument('--out', default=str(HERE.parent / 'results' / 'results.json'))
@@ -129,6 +130,19 @@ def build_scenarios(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
         ]
         for prefix, extra in (('', []), ('noisy:', ['--noisy']), ('neighbours:', [])):
             scenarios += [(f'{prefix}{name}({n})', [*cmd, *extra]) for name, cmd in variants]
+    if args.suite == 'sized':
+        # Every server is restricted to the CPUs in --affinity, as in a container, while Python still reports every
+        # CPU of the machine. A pre-fork server sized the usual way starts os.cpu_count() processes; spa-mc 'auto'
+        # sizes itself to the CPUs it may use. Each with no interference and with competing processes.
+        pin = ['--affinity', args.affinity]
+        variants = [
+            ('prefork-processes(cpu_count)', [py, server, 'prefork', 'cpu', *pin]),
+            (f'prefork-processes({n})', [py, server, 'prefork', n, *pin]),
+            ('spa-mc(cpu_count)', [py, server, 'spa-mc', 'cpu', *pin]),
+            ('spa-mc(auto)', [py, server, 'spa-mc', 'auto', *pin]),
+        ]
+        for prefix in ('', 'neighbours:'):
+            scenarios += [(f'{prefix}{name}', cmd) for name, cmd in variants]
     if args.suite == 'hog':
         # Competing processes on every core: does parking workers whose core is taken pay off?
         auto = [py, server, 'spa-mc', 'auto', '--adapt-interval', '0.5']
